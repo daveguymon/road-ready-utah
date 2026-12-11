@@ -77,7 +77,8 @@ h3{font-size:1rem;margin-bottom:4px}
 .coverage-list{margin:8px 0 0;padding-left:20px;font-size:.875rem}
 .coverage-list li+li{margin-top:6px}
 .course-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.course-tools select{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:8px 12px}
+.chapter-picker{display:flex;flex:1 1 305px;align-items:center;gap:8px;color:var(--muted);font-size:.875rem}
+.course-tools select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;min-height:44px;padding:8px 12px}
 .course-tools select:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
 .course-tools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime)}
 .badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0;padding:0;list-style:none}
@@ -93,6 +94,15 @@ h3{font-size:1rem;margin-bottom:4px}
 .course-view{margin-bottom:18px}
 .exam-header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
 .exam-header .eyebrow{margin:0}
+.walkthrough{width:min(560px,calc(100% - 28px));max-height:calc(100% - 32px);padding:clamp(18px,5vw,30px);border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink)}
+.walkthrough::backdrop{background:rgba(12,18,15,.76)}
+.walkthrough p,.walkthrough li{color:var(--muted)}
+.walkthrough .eyebrow,.walkthrough strong{color:var(--lime)}
+.walkthrough h2{margin-bottom:14px}
+.walkthrough ul{margin:0;padding-left:22px}
+.walkthrough li+li{margin-top:8px}
+.walkthrough-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:20px}
+.walkthrough-controls div{display:flex;flex-wrap:wrap;gap:8px}
 .course-view[hidden],#routine[hidden],.course-progress[hidden],footer[hidden]{display:none}
 .mock-review{padding-left:22px}
 .mock-review li{margin-bottom:16px}
@@ -119,10 +129,11 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 </details>
 </section>
 <div class="course-tools">
-<select id="course-group" aria-label="Course chapter"></select>
+<label class="chapter-picker" for="course-group">Course chapter <select id="course-group"></select></label>
 <button type="button" class="secondary" id="mock-open" aria-pressed="false">Mock exam</button>
 <button type="button" class="secondary" id="badges-open" aria-pressed="false">Badges</button>
 <button type="button" class="secondary" id="reference-open" aria-pressed="false">Handbook reference</button>
+<button type="button" class="secondary" id="walkthrough-open" aria-haspopup="dialog">How to use</button>
 </div>
 <section class="panel course-view" id="course-view" hidden aria-label="Course activity"></section>
 <div id="routine">
@@ -140,6 +151,18 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 </div>
 </main>
 <footer><div class="shell"><span>Independent study activity · Progress saved in this browser</span><a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">Utah’s official practice test</a></div></footer>
+<dialog class="walkthrough" id="walkthrough" aria-labelledby="walkthrough-title">
+<p class="eyebrow" id="walkthrough-step"></p>
+<h2 id="walkthrough-title" tabindex="-1"></h2>
+<div id="walkthrough-content"></div>
+<div class="walkthrough-controls">
+<button type="button" class="secondary" id="walkthrough-skip">Skip tour</button>
+<div>
+<button type="button" class="secondary" id="walkthrough-back">Back</button>
+<button type="button" class="primary" id="walkthrough-next">Next</button>
+</div>
+</div>
+</dialog>
 <script src="road-rules.js"></script>
 <script src="hazards.js"></script>
 <script src="licensing.js"></script>
@@ -298,6 +321,7 @@ const routine = document.getElementById("routine");
 const mockOpen = document.getElementById("mock-open");
 const badgesOpen = document.getElementById("badges-open");
 const referenceOpen = document.getElementById("reference-open");
+const walkthroughOpen = document.getElementById("walkthrough-open");
 const courseFooter = document.querySelector("footer");
 const storageKey = "road-ready-utah-v1";
 const panel = document.getElementById("panel");
@@ -863,6 +887,7 @@ function renderExam() {
   courseFooter.hidden = Boolean(inExam);
   referenceOpen.hidden = Boolean(inExam);
   badgesOpen.hidden = Boolean(inExam);
+  walkthroughOpen.hidden = Boolean(inExam);
   if (Object.keys(examBank).length < examSize) {
     courseView.innerHTML = '<h2 tabindex="-1">Mock exam</h2><p>The course needs 50 review questions before a mock exam can start.</p>';
     return;
@@ -939,6 +964,7 @@ function setCourseView(next) {
   courseFooter.hidden = false;
   referenceOpen.hidden = false;
   badgesOpen.hidden = false;
+  walkthroughOpen.hidden = false;
   courseView.hidden = !next;
   routine.hidden = Boolean(next);
   mockOpen.setAttribute("aria-pressed", String(next === "mock" || next === "review"));
@@ -1186,8 +1212,86 @@ function paintBadges(container) {
   }
 }
 
+const walkthroughPages = [
+  {
+    title: "Welcome to Road Ready Utah",
+    content: `<p>Use this course to practice for your Utah learner permit. Start with <strong>Four-way stop</strong> for a short lesson and a few traffic decisions.</p>
+      <p>To switch topics, use the <strong>Course chapter</strong> menu above the module buttons, then choose a module.</p>`
+  },
+  {
+    title: "Learn, practice, then drive",
+    content: `<ul>
+      <li><strong>Learn.</strong> Read the short lesson, then choose <strong>Start practice</strong>.</li>
+      <li><strong>Practice.</strong> Answer each question and read the feedback before moving on. Tap <strong>Show me in the handbook</strong> to see the Utah rule for yourself.</li>
+      <li><strong>Drive</strong> or <strong>Apply.</strong> Make a choice in each scenario. You can replay it until you get it right.</li>
+    </ul>`
+  },
+  {
+    title: "See how far you’ve come",
+    content: `<ul>
+      <li><strong>Course progress</strong> tracks your lessons, answers, and scenarios. Your progress is saved in this browser.</li>
+      <li><strong>Badges</strong> shows what you’ve earned and how to unlock the rest. Your first big milestone is the in-game Learner Permit after <strong>Four-way stop</strong>.</li>
+      <li><strong>Handbook reference</strong> lets you look up a topic whenever you want.</li>
+    </ul>`
+  },
+  {
+    title: "Try the mock exam when you’re ready",
+    content: `<p>Use <strong>Mock exam</strong> for a 50-question practice test. You’ll get a score and links for the questions you missed. Use <strong>Save and exit</strong> to take a break, then <strong>Resume mock exam</strong> to pick up where you left off.</p>
+      <p>You can reopen this tour any time with <strong>How to use</strong>.</p>`
+  }
+];
+const walkthroughKey = "road-ready-utah-walkthrough-v1";
+const walkthrough = document.getElementById("walkthrough");
+const walkthroughStep = document.getElementById("walkthrough-step");
+const walkthroughTitle = document.getElementById("walkthrough-title");
+const walkthroughContent = document.getElementById("walkthrough-content");
+const walkthroughBack = document.getElementById("walkthrough-back");
+const walkthroughNext = document.getElementById("walkthrough-next");
+let walkthroughIndex = 0;
+let walkthroughReopened = false;
+function renderWalkthrough() {
+  const page = walkthroughPages[walkthroughIndex];
+  walkthroughStep.textContent = `Tour · ${walkthroughIndex + 1} of ${walkthroughPages.length}`;
+  walkthroughTitle.textContent = page.title;
+  walkthroughContent.innerHTML = page.content;
+  walkthroughBack.hidden = walkthroughIndex === 0;
+  walkthroughNext.textContent = walkthroughIndex === walkthroughPages.length - 1 ? "Done" : "Next";
+}
+function openWalkthrough(reopened = false) {
+  walkthroughIndex = 0;
+  walkthroughReopened = reopened;
+  renderWalkthrough();
+  walkthrough.showModal();
+  walkthroughTitle.focus();
+}
+walkthroughOpen.addEventListener("click", () => openWalkthrough(true));
+walkthroughBack.addEventListener("click", () => {
+  if (walkthroughIndex === 0) return;
+  walkthroughIndex -= 1;
+  renderWalkthrough();
+  walkthroughTitle.focus();
+});
+walkthroughNext.addEventListener("click", () => {
+  if (walkthroughIndex === walkthroughPages.length - 1) {
+    walkthrough.close();
+    return;
+  }
+  walkthroughIndex += 1;
+  renderWalkthrough();
+  walkthroughTitle.focus();
+});
+document.getElementById("walkthrough-skip").addEventListener("click", () => walkthrough.close());
+walkthrough.addEventListener("close", () => {
+  try { localStorage.setItem(walkthroughKey, "seen"); } catch {}
+  if (walkthroughReopened) walkthroughOpen.focus();
+  else missionTitle.focus();
+});
+
 render();
 setCourseView("");
+let walkthroughSeen = false;
+try { walkthroughSeen = localStorage.getItem(walkthroughKey) === "seen"; } catch {}
+if (!walkthroughSeen) openWalkthrough();
 </script>
 </body>
 </html>
