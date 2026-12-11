@@ -550,11 +550,7 @@ function renderScene() {
   }
   if (result) {
     const moving = result.correct ? (scene.answer === "go" ? "you" : "other") : null;
-    if (moving) animate(scene.side, (time) => {
-      const distance = Math.max(0, time) * 250;
-      return moving === "you" ? { you: -distance, other: Math.max(0, time - 1) * -280 } :
-        { other: -distance, you: Math.max(0, time - 1) * -250 };
-    }, 1900);
+    if (moving) animate(scene.side, time => stopDepartureOffsets(moving, time), 2400);
     else draw(scene.side);
   } else {
     animate(scene.side, time => {
@@ -806,8 +802,31 @@ function laneArrow(x, y, angle) {
 function progressIn(time, start, end) {
   return Math.max(0, Math.min(1, (time - start) / (end - start)));
 }
+function stopDepartureOffsets(firstDriver, time) {
+  const first = -360 * progressIn(time, 0, 0.75);
+  // The first car's rear is beyond the junction before the second car moves.
+  const second = -255 * progressIn(time, 0.52, 1);
+  return firstDriver === "you" ? {you:first, other:second} : {you:second, other:first};
+}
 function circleCar(angle, color) {
   car(280 + 104 * Math.cos(angle), 217 + 104 * Math.sin(angle), angle, color);
+}
+function drawRoundaboutEntry(progress, joinAngle) {
+  const endX = 280 + 104 * Math.cos(joinAngle);
+  const endY = 217 + 104 * Math.sin(joinAngle);
+  const [startX, startY] = [302, 400];
+  const [firstX, firstY] = [302, 360];
+  const secondX = endX - 24 * Math.sin(joinAngle);
+  const secondY = endY + 24 * Math.cos(joinAngle);
+  const rest = 1 - progress;
+  const blend = (start, first, second, end) =>
+    rest ** 3 * start + 3 * rest ** 2 * progress * first +
+    3 * rest * progress ** 2 * second + progress ** 3 * end;
+  const tangent = (start, first, second, end) =>
+    rest ** 2 * (first - start) + 2 * rest * progress * (second - first) + progress ** 2 * (end - second);
+  const dx = tangent(startX, firstX, secondX, endX);
+  const dy = tangent(startY, firstY, secondY, endY);
+  car(blend(startX, firstX, secondX, endX), blend(startY, firstY, secondY, endY), Math.atan2(dx, -dy), "#dcec91");
 }
 function drawRoundabout(scene, time) {
   box(0, 0, 560, 440, "#596f50");
@@ -828,14 +847,15 @@ function drawRoundabout(scene, time) {
   laneArrow(279, 113, 1.5 * Math.PI);
   laneArrow(384, 218, 0);
   laneArrow(176, 218, Math.PI);
-  const start = scene.obstacle === "none" ? 0 : 0.5;
-  const entry = progressIn(time, start, start + 0.22);
-  const circulating = progressIn(time, start + 0.22, 1);
-  if (circulating > 0) circleCar(1.36 - 1.65 * circulating, "#dcec91");
-  else car(302, 400 - 81 * entry, entry * 1.36, "#dcec91");
-  if (scene.obstacle === "car") circleCar(2.52 - 2.65 * progressIn(time, 0, 0.52), "#f4b987");
+  const entryStart = scene.obstacle === "none" ? 0 : 0.50;
+  const entryEnd = entryStart + 0.25;
+  const joinAngle = 1.06;
+  if (time < entryEnd) drawRoundaboutEntry(progressIn(time, entryStart, entryEnd), joinAngle);
+  else circleCar(joinAngle - 1.50 * progressIn(time, entryEnd, 1), "#dcec91");
+  // Keep the circulating car moving past the entry and ahead of the learner.
+  if (scene.obstacle === "car") circleCar(2.52 - 4 * time, "#f4b987");
   if (scene.obstacle === "person") {
-    const x = 290 + 48 * progressIn(time, 0, 0.49);
+    const x = 290 + 64 * progressIn(time, 0, 0.43);
     circle(x, 353, 8, "#222d28");
     circle(x, 353, 5, "#f4b987");
     circle(x, 348, 3, "#f4e2c0");
