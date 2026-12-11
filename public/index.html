@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#151b18">
-<title>Road Ready Utah | Four-Way Stop</title>
-<meta name="description" content="Learn Utah's four-way stop rules, try five practice questions, and put your judgment to work in three animated traffic scenes.">
+<title>Road Ready Utah | Permit Practice</title>
+<meta name="description" content="Practice Utah driving decisions at four-way stops, roundabouts, and freeway entrances.">
 <style>
 :root{color-scheme:dark;--bg:#151b18;--panel:#202923;--ink:#f4f1e3;--muted:#b7c5b8;--line:#3b4a40;--lime:#dcec91;--sand:#f4b987;--road:#333a38}
 *{box-sizing:border-box}
@@ -59,6 +59,24 @@ h3{font-size:1rem;margin-bottom:4px}
 .permit-card{border:1px solid var(--lime);border-radius:14px;padding:20px;background:#303c28;margin-bottom:12px}
 .permit-card strong{display:block;font-size:1.65rem;line-height:1.13;margin:5px 0 12px}
 .permit-card p{margin:0;color:var(--muted)}
+.missions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.missions button{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;padding:8px 12px;min-height:50px;font-weight:750}
+.missions button[aria-current]{border-color:var(--lime)}
+.missions button span{display:block;color:var(--muted);font-size:.875rem;font-weight:550}
+.course-progress{margin-bottom:18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.course-progress h2{font-size:1rem;letter-spacing:0;margin:0}
+.progress-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
+.progress-heading span,.progress-counts,.coverage-note{font-size:.875rem;color:var(--muted)}
+.course-progress progress{display:block;width:100%;height:8px;margin:10px 0;accent-color:var(--lime);border:0;border-radius:8px;overflow:hidden;background:var(--bg)}
+.course-progress progress::-webkit-progress-bar{background:var(--bg)}
+.course-progress progress::-webkit-progress-value{background:var(--lime)}
+.course-progress progress::-moz-progress-bar{background:var(--lime)}
+.progress-counts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}
+.course-progress summary{cursor:pointer;color:var(--lime);font-size:.875rem;font-weight:700;width:fit-content}
+.coverage-note{margin:8px 0 0}
+.coverage-list{margin:8px 0 0;padding-left:20px;font-size:.875rem}
+.coverage-list li+li{margin-top:6px}
+@media(max-width:400px){.missions button{padding:6px;font-size:.875rem}}
 footer{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:.875rem}
 footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
 @media(max-width:720px){.shell{padding:0 14px}.bar{min-height:60px}main{padding-top:25px!important}.layout{grid-template-columns:1fr}.board canvas{max-height:300px;object-fit:contain}.intro{margin-bottom:16px}.steps{margin-bottom:13px}.layout{gap:12px}.steps button{font-size:.875rem;padding:6px}}
@@ -67,11 +85,22 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 <body>
 <header><div class="shell bar"><div class="brand"><span class="brand-mark" aria-hidden="true">R</span>Road Ready Utah</div><span class="region">Permit practice</span></div></header>
 <main class="shell">
-<h1>Four-way stop</h1>
-<p class="intro">Learn who goes first, then take the wheel at a neighborhood intersection.</p>
+<section class="course-progress" aria-labelledby="progress-heading">
+<div class="progress-heading"><h2 id="progress-heading">Course progress</h2><span id="mastered-count"></span></div>
+<progress id="module-progress" aria-label="Modules mastered"></progress>
+<div class="progress-counts" id="progress-counts"></div>
+<details>
+<summary>Utah handbook topics covered</summary>
+<p class="coverage-note">These sections support the three modules in this course. For full exam preparation, use the <a href="https://dld.utah.gov/written-knowledge-test/" target="_blank" rel="noopener">Utah Driver Handbook</a> and <a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">official practice test</a>.</p>
+<ul class="coverage-list" id="handbook-coverage"></ul>
+</details>
+</section>
+<nav class="missions" aria-label="Driving modules" id="missions"></nav>
+<h1 id="mission-title" tabindex="-1">Four-way stop</h1>
+<p class="intro" id="mission-intro">Learn who goes first, then take the wheel at a neighborhood intersection.</p>
 <nav class="steps" aria-label="Mission steps" id="steps"></nav>
 <div class="layout">
-<section class="board" aria-label="Intersection diagram">
+<section class="board" aria-label="Driving diagram">
 <canvas id="intersection" width="560" height="440" role="img" aria-label="Four-way stop viewed from above. Your car approaches from the bottom.">Your car approaches the four-way stop from the bottom of the map. The lesson text describes the other driver.</canvas>
 <div class="legend"><span><i class="dot" aria-hidden="true"></i>Your car</span><span><i class="dot other" aria-hidden="true"></i>Other driver</span></div>
 </section>
@@ -82,9 +111,13 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 <script>
 const handbook = {
   yielding: { page: 60, label: "p. 50 · Yielding right-of-way" },
-  stopping: { page: 45, label: "p. 35 · Stopping" }
+  stopping: { page: 45, label: "p. 35 · Stopping" },
+  roundabout: { page: 55, label: "p. 45 · Roundabouts" },
+  highwayEntry: { page: 50, label: "p. 40 · Entering a multi-lane highway" },
+  freeway: { page: 49, label: "p. 39 · Freeway driving" },
+  laneChange: { page: 41, label: "p. 31 · Merging and traffic checks" }
 };
-const questions = [
+const stopQuestions = [
   {
     question: "You approach a stop sign and the intersection looks empty. What should you do?",
     options: ["Slow down and roll through", "Come to a complete stop", "Stop only if another driver arrives"],
@@ -111,7 +144,7 @@ const questions = [
     answer: 0, explanation: "Yield to bicyclists and others still in the intersection. Check that it’s safe before you proceed.", rule: "yielding"
   }
 ];
-const scenes = [
+const stopScenes = [
   {
     title: "Someone beat you there",
     prompt: "The orange car on your left reached the stop first. You’re both stopped now, and both drivers plan to go straight.",
@@ -131,26 +164,99 @@ const scenes = [
     explanation: "You arrived first. With the intersection clear and the other driver yielding, you can proceed when it’s safe."
   }
 ];
-const labels = ["Learn", "Practice", "Drive", "Permit"];
+const missions = {
+  "four-way": {
+    title: "Four-way stop",
+    intro: "Learn who goes first, then take the wheel at a neighborhood intersection.",
+    lessons: [
+      ["First to the stop", "Come to a complete stop. Let drivers who arrived before you go first.", ["stopping", "yielding"]],
+      ["Same time? Look right.", "When you and another driver arrive together, yield to the driver on your right. Check that the intersection is clear before going.", ["yielding"]]
+    ],
+    questions: stopQuestions,
+    scenes: stopScenes,
+    actions: ["Wait and yield", "Go first"],
+    mapLabel: "Four-way stop viewed from above. Your car approaches from the bottom."
+  },
+  roundabouts: {
+    title: "Roundabouts",
+    intro: "Read the traffic circle and pick a safe moment to enter.",
+    lessons: [
+      ["Slow down on approach", "Give yourself time to scan for vehicles in the circle and people crossing near the entry.", ["roundabout"]],
+      ["Yield, then enter", "Let circulating traffic and pedestrians go first. Enter when the way is clear and leave at the street you want.", ["roundabout"]]
+    ],
+    questions: [
+      {question: "What should you do as you approach a roundabout?", options: ["Speed up to join the circle", "Slow down and scan the entry", "Focus only on your exit"], answer: 1, explanation: "Slow down on approach so you have time to spot traffic and pedestrians.", rule: "roundabout"},
+      {question: "A car is already circling and is about to pass your entry. Who goes first?", options: ["The driver already in the circle", "You, because you’ve reached the entry", "Whoever is turning right"], answer: 0, explanation: "Yield to traffic already in the roundabout before entering.", rule: "roundabout"},
+      {question: "The circle is empty, but a pedestrian is crossing your entry lane. What should you do?", options: ["Enter before they reach the center island", "Drive around them", "Wait for them to clear your path"], answer: 2, explanation: "Yield to pedestrians and make sure the way is clear before entering.", rule: "roundabout"},
+      {question: "You’ve slowed down. The entry and circle are clear. What should you do?", options: ["Enter when it’s safe", "Wait for a car to arrive behind you", "Wait until someone exits first"], answer: 0, explanation: "You can enter when the way is clear, after checking for traffic and pedestrians.", rule: "roundabout"},
+      {question: "You’ve entered the roundabout. Where should you leave?", options: ["At the first exit every time", "At the street you intend to take", "Wherever another driver leaves"], answer: 1, explanation: "Continue around the circle and take the exit for your intended street.", rule: "roundabout"}
+    ],
+    scenes: [
+      {title: "Traffic in the circle", prompt: "You’ve slowed at the entrance. An orange car is already in the circle and is about to pass your entry.", obstacle: "car", answer: "wait", explanation: "Yield to the circulating car. Check again once it has passed before you enter.", rule: "roundabout"},
+      {title: "Someone is crossing", prompt: "The circle is empty. A pedestrian is crossing the entry lane in front of you.", obstacle: "person", answer: "wait", explanation: "Yield to the pedestrian. Enter once they’ve cleared your path and the circle is clear.", rule: "roundabout"},
+      {title: "A clear opening", prompt: "You’ve slowed down and checked the crosswalk and the circle. Both are clear.", obstacle: "none", answer: "go", explanation: "With the entry and circle clear, you can enter and continue to your exit.", rule: "roundabout"}
+    ],
+    actions: ["Hold back", "Enter the circle"],
+    mapLabel: "Single-lane roundabout viewed from above. Your car approaches from the bottom."
+  },
+  merging: {
+    title: "Freeway merging",
+    intro: "Use the entrance lane to get up to speed and find room to merge.",
+    lessons: [
+      ["Use the acceleration lane", "Adjust your speed toward the flow of freeway traffic while staying within the posted limit.", ["highwayEntry", "freeway"]],
+      ["Pick a safe gap", "Yield to freeway traffic. Signal and check traffic and your blind spot before moving over, then cancel your signal.", ["yielding", "highwayEntry", "laneChange"]]
+    ],
+    questions: [
+      {question: "Where should you adjust your speed to join freeway traffic?", options: ["In the acceleration lane", "After you move into the freeway lane", "On the shoulder"], answer: 0, explanation: "Use the acceleration lane to match the flow of traffic as closely as you safely and legally can.", rule: "highwayEntry"},
+      {question: "Freeway traffic is traveling faster than the posted speed limit. What applies to you?", options: ["Match their speed regardless of the limit", "Stay within the posted speed limit", "The limit starts after you merge"], answer: 1, explanation: "Utah’s handbook says to keep a similar speed to the flow while obeying the posted limit.", rule: "freeway"},
+      {question: "A car in the freeway lane is alongside you as you approach the merge. Who has priority?", options: ["You, because you’re in the entrance lane", "Whoever signals first", "The car already on the freeway"], answer: 2, explanation: "Drivers coming from an entrance ramp yield to vehicles already on the freeway.", rule: "yielding"},
+      {question: "Your mirror looks clear. What else helps you check for a car before moving over?", options: ["A glance over your shoulder", "A flash of your headlights", "A glance at your speedometer"], answer: 0, explanation: "Check your blind spot with a shoulder glance before changing lanes.", rule: "laneChange"},
+      {question: "You’ve safely merged into traffic. What should you do with your turn signal?", options: ["Leave it on until the next exit", "Cancel it", "Switch it to the other side"], answer: 1, explanation: "Cancel your signal after you’re in the new lane.", rule: "highwayEntry"}
+    ],
+    scenes: [
+      {title: "A car alongside", prompt: "An orange car is beside you in the lane you want. There’s enough acceleration lane left to adjust your speed and let it pass.", obstacle: "car", answer: "wait", explanation: "Yield to the car already on the freeway. Adjust your speed and look for a gap after it passes.", rule: "yielding"},
+      {title: "A car in the blind spot", prompt: "Your mirror looks clear, but a shoulder check reveals a car beside your rear bumper. You still have room in the acceleration lane.", obstacle: "blind", answer: "wait", explanation: "Stay in the acceleration lane and give the car room. Check your mirrors and blind spot again before you merge.", rule: "laneChange"},
+      {title: "A gap opens", prompt: "You’re near traffic speed and within the limit. You’ve signaled, checked your blind spot, and have a clear gap with room ahead and behind.", obstacle: "gap", answer: "go", explanation: "Merge smoothly into the clear gap and cancel your signal after moving into the lane.", rule: "highwayEntry"}
+    ],
+    actions: ["Stay in the entry lane", "Merge now"],
+    mapLabel: "Freeway and acceleration lane viewed from above. Your car is in the lower lane and moves to the right."
+  }
+};
+const labels = ["Learn", "Practice", "Drive", "Awards"];
+const missionNavigation = document.getElementById("missions");
+const missionTitle = document.getElementById("mission-title");
+const missionIntro = document.getElementById("mission-intro");
+const masteredCount = document.getElementById("mastered-count");
+const moduleProgress = document.getElementById("module-progress");
+const progressCounts = document.getElementById("progress-counts");
+const handbookCoverage = document.getElementById("handbook-coverage");
 const storageKey = "road-ready-utah-v1";
 const panel = document.getElementById("panel");
 const navigation = document.getElementById("steps");
 const canvas = document.getElementById("intersection");
 const ctx = canvas.getContext("2d");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const initial = { lesson: false, answers: [], scenes: [] };
-let progress = initial;
+const records = Object.fromEntries(Object.entries(missions).map(([id, mission]) => {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(keyFor(id))); } catch {}
+  return [id, {
+    lesson: saved?.lesson === true,
+    answers: Array.isArray(saved?.answers) ? saved.answers.slice(0, mission.questions.length).map((answer, index) =>
+      Number.isInteger(answer) && mission.questions[index].options[answer] !== undefined ? answer : null) : [],
+    scenes: Array.isArray(saved?.scenes) ? saved.scenes.slice(0, mission.scenes.length).map(value => value === true) : []
+  }];
+}));
+function keyFor(id) {
+  return id === "four-way" ? storageKey : storageKey + "-" + id;
+}
+let missionId = "four-way";
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && typeof saved.lesson === "boolean" && Array.isArray(saved.answers) && Array.isArray(saved.scenes)) {
-    progress = {
-      lesson: saved.lesson,
-      answers: saved.answers.slice(0, questions.length).map((answer, index) =>
-        Number.isInteger(answer) && questions[index].options[answer] !== undefined ? answer : null),
-      scenes: saved.scenes.slice(0, scenes.length).map(value => value === true)
-    };
-  }
+  const saved = localStorage.getItem("road-ready-mission");
+  if (Object.hasOwn(missions, saved)) missionId = saved;
 } catch {}
+let mission = missions[missionId];
+let { questions, scenes } = mission;
+let progress = records[missionId];
 function firstIncomplete(items, total, isDone) {
   for (let index = 0; index < total; index += 1) {
     if (!isDone(items[index])) return index;
@@ -170,11 +276,14 @@ let sceneIndex = Math.min(sceneCount(), scenes.length - 1);
 let sceneFeedback = null;
 let frame = 0;
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch {}
+  try { localStorage.setItem(keyFor(missionId), JSON.stringify(progress)); } catch {}
 }
 function source(rule) {
   const {page, label} = handbook[rule];
-  return `<a class="source" target="_blank" rel="noopener" href="https://dld.utah.gov/wp-content/uploads/Driver-Handbook-2026.pdf#page=${page}">Show me in the handbook <span>· ${label}</span></a>`;
+  return `<a class="source" target="_blank" rel="noopener" href="${handbookPage(page)}">Show me in the handbook <span>· ${label}</span></a>`;
+}
+function handbookPage(page) {
+  return `https://dld.utah.gov/wp-content/uploads/Driver-Handbook-2026.pdf#page=${page}`;
 }
 function control(label, action, type = "primary") {
   return `<button type="button" class="${type}" data-action="${action}">${label}</button>`;
@@ -185,21 +294,74 @@ function focusPanel(selector) {
 function renderNav() {
   navigation.innerHTML = labels.map((label, index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ""} ${unlocked(index) ? "" : "disabled"}>${label}</button>`).join("");
 }
+function missionComplete(id) {
+  const record = records[id];
+  const item = missions[id];
+  return record.lesson && record.answers.length === item.questions.length &&
+    record.answers.every(Number.isInteger) && record.scenes.length === item.scenes.length &&
+    record.scenes.every(done => done === true);
+}
+function renderMissions() {
+  missionNavigation.innerHTML = Object.entries(missions).map(([id, item]) => {
+    const record = records[id];
+    const status = missionComplete(id) ? "Complete" : record.lesson
+      ? `${record.answers.filter(Number.isInteger).length}/${item.questions.length} questions · ${record.scenes.filter(Boolean).length}/${item.scenes.length} scenes`
+      : "Ready to start";
+    return `<button type="button" data-mission="${id}" ${id === missionId ? 'aria-current="true"' : ""}>${item.title}<span>${status}</span></button>`;
+  }).join("");
+}
+function renderCourseProgress() {
+  const entries = Object.entries(missions);
+  const mastered = entries.filter(([id]) => missionComplete(id)).length;
+  const lessonsReviewed = entries.filter(([id]) => records[id].lesson).length;
+  const questionsAnswered = entries.reduce((sum, [id]) => sum + records[id].answers.filter(Number.isInteger).length, 0);
+  const scenesPassed = entries.reduce((sum, [id]) => sum + records[id].scenes.filter(Boolean).length, 0);
+  const totalQuestions = entries.reduce((sum, [, item]) => sum + item.questions.length, 0);
+  const totalScenes = entries.reduce((sum, [, item]) => sum + item.scenes.length, 0);
+  masteredCount.textContent = `${mastered} of ${entries.length} modules mastered`;
+  moduleProgress.max = entries.length;
+  moduleProgress.value = mastered;
+  progressCounts.innerHTML = `
+    <span>${lessonsReviewed}/${entries.length} lessons reviewed</span>
+    <span>${questionsAnswered}/${totalQuestions} practice questions answered</span>
+    <span>${scenesPassed}/${totalScenes} driving scenes passed</span>`;
+}
+function renderHandbookCoverage() {
+  handbookCoverage.innerHTML = Object.values(missions).map(item => {
+    const rules = new Set([
+      ...item.lessons.flatMap(([, , references]) => references),
+      ...item.questions.map(question => question.rule)
+    ]);
+    const links = [...rules].map(rule => {
+      const {page, label} = handbook[rule];
+      return `<a href="${handbookPage(page)}" target="_blank" rel="noopener">${label}</a>`;
+    });
+    return `<li><strong>${item.title}</strong> · ${links.join(" · ")}</li>`;
+  }).join("");
+}
 function render() {
+  renderCourseProgress();
+  renderMissions();
+  missionTitle.textContent = mission.title;
+  missionIntro.textContent = mission.intro;
+  canvas.setAttribute("aria-label", mission.mapLabel);
   renderNav();
   cancelAnimationFrame(frame);
   if (step === 0) renderLearn();
   if (step === 1) renderPractice();
   if (step === 2) renderScene();
   if (step === 3) renderPermit();
-  if (step !== 2) draw("right");
+  if (step !== 2) {
+    if (missionId === "four-way") draw("right");
+    else drawNewScene(scenes[0]);
+  }
 }
 function renderLearn() {
   panel.innerHTML = `
     <p class="eyebrow">Learn</p>
-    <h2 tabindex="-1">Who goes first?</h2>
-    <div class="card"><h3>First to the stop</h3><p>Come to a complete stop. Let drivers who arrived before you go first.</p>${source("stopping")}${source("yielding")}</div>
-    <div class="card"><h3>Same time? Look right.</h3><p>When you and another driver arrive together, yield to the driver on your right. Check that the intersection is clear before going.</p>${source("yielding")}</div>
+    <h2 tabindex="-1">${missionId === "four-way" ? "Who goes first?" : "What to watch for"}</h2>
+    ${mission.lessons.map(([title, lesson, rules]) =>
+      `<div class="card"><h3>${title}</h3><p>${lesson}</p>${rules.map(source).join("")}</div>`).join("")}
     <div class="controls">${control("Start practice", "practice")}</div>`;
 }
 function renderPractice() {
@@ -217,14 +379,19 @@ function renderScene() {
   const scene = scenes[sceneIndex];
   const result = sceneFeedback;
   const arrived = result ? "Both cars are stopped at the start of the scene." : "Watch the two cars approach their stop lines.";
-  canvas.setAttribute("aria-label", `Four-way stop. Your car approaches from the bottom and the other car from the ${scene.side}. ${arrived}`);
+  if (missionId === "four-way") canvas.setAttribute("aria-label", `Four-way stop. Your car approaches from the bottom and the other car from the ${scene.side}. ${arrived}`);
   panel.innerHTML = `
     <p class="eyebrow">Drive · ${sceneIndex + 1} of ${scenes.length}</p>
     <h2 tabindex="-1">${scene.title}</h2>
     <p class="scenario">${scene.prompt}</p>
-    ${result ? `<div class="feedback ${result.correct ? "good" : ""}" tabindex="-1"><h3>${result.correct ? "You read it right" : "Try this one again"}</h3><p>${scene.explanation}</p>${source("yielding")}</div>
-      <div class="controls">${result.correct ? control(sceneIndex === scenes.length - 1 ? "View my permit" : "Next scene", sceneIndex === scenes.length - 1 ? "permit" : "next-scene") : ""}${control("Replay scene", "replay", result.correct ? "secondary" : "primary")}</div>`
-      : `<div class="controls">${control("Wait and yield", "wait", "secondary")}${control("Go first", "go", "secondary")}</div>`}`;
+    ${result ? `<div class="feedback ${result.correct ? "good" : ""}" tabindex="-1"><h3>${result.correct ? "You read it right" : "Try this one again"}</h3><p>${scene.explanation}</p>${source(scene.rule ?? "yielding")}</div>
+      <div class="controls">${result.correct ? control(sceneIndex === scenes.length - 1 ? "View awards" : "Next scene", sceneIndex === scenes.length - 1 ? "permit" : "next-scene") : ""}${control("Replay scene", "replay", result.correct ? "secondary" : "primary")}</div>`
+      : `<div class="controls">${control(mission.actions[0], "wait", "secondary")}${control(mission.actions[1], "go", "secondary")}</div>`}`;
+  if (missionId !== "four-way") {
+    if (result?.correct) runAnimation(time => drawNewScene(scene, time), 1600);
+    else drawNewScene(scene);
+    return;
+  }
   if (result) {
     const moving = result.correct ? (scene.answer === "go" ? "you" : "other") : null;
     if (moving) animate(scene.side, (time) => {
@@ -244,13 +411,33 @@ function renderScene() {
   }
 }
 function renderPermit() {
+  const completed = Object.keys(missions).filter(missionComplete);
+  const licensed = completed.length === Object.keys(missions).length;
+  const next = Object.keys(missions).find(id => !missionComplete(id));
+  const award = licensed ? "In-game Driver License" : missionComplete("four-way") ? "In-game Learner Permit" : "Module complete";
   panel.innerHTML = `
-    <p class="eyebrow">Mission complete</p>
-    <h2 tabindex="-1">You earned it.</h2>
-    <div class="permit-card"><span>ROAD READY UTAH</span><strong>In-game Learner Permit</strong><p>Four-way stop · All three scenes mastered</p></div>
-    <p class="scenario">A game achievement for this practice mission.</p>
-    <div class="controls">${control("Drive the scenes again", "restart-drive", "secondary")}</div>`;
+    <p class="eyebrow">Awards</p>
+    <h2 tabindex="-1">${mission.title} complete</h2>
+    <div class="permit-card"><span>ROAD READY UTAH</span><strong>${award}</strong><p>${completed.length} of ${Object.keys(missions).length} modules mastered</p></div>
+    <p class="scenario">Game achievements for this Utah permit practice course.</p>
+    <div class="controls">${next ? `<button type="button" class="primary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Drive the scenes again", "restart-drive", "secondary")}</div>`;
 }
+function selectMission(id) {
+  if (id === missionId || !Object.hasOwn(missions, id)) return;
+  missionId = id;
+  mission = missions[id];
+  ({questions, scenes} = mission);
+  progress = records[id];
+  questionIndex = Math.min(practiceCount(), questions.length - 1);
+  sceneIndex = Math.min(sceneCount(), scenes.length - 1);
+  try { localStorage.setItem("road-ready-mission", id); } catch {}
+  goTo([3, 2, 1, 0].find(unlocked));
+  missionTitle.focus();
+}
+missionNavigation.addEventListener("click", event => {
+  const button = event.target.closest("[data-mission]");
+  if (button) selectMission(button.dataset.mission);
+});
 function goTo(next) {
   if (!unlocked(next)) return;
   step = next;
@@ -267,6 +454,10 @@ navigation.addEventListener("click", event => {
 panel.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.dataset.nextMission) {
+    selectMission(button.dataset.nextMission);
+    return;
+  }
   if (button.hasAttribute("data-answer")) {
     if (Number.isInteger(progress.answers[questionIndex])) return;
     progress.answers[questionIndex] = Number(button.dataset.answer);
@@ -305,15 +496,18 @@ panel.addEventListener("click", event => {
   focusPanel("h2");
 });
 function animate(side, offsets, duration) {
+  runAnimation(time => draw(side, offsets(time)), duration);
+}
+function runAnimation(drawFrame, duration) {
   if (reducedMotion.matches) {
-    draw(side, offsets(1));
+    drawFrame(1);
     return;
   }
   let start;
   function tick(now) {
     start ??= now;
     const time = Math.min(1, (now - start) / duration);
-    draw(side, offsets(time));
+    drawFrame(time);
     if (time < 1) frame = requestAnimationFrame(tick);
   }
   tick(performance.now());
@@ -408,6 +602,105 @@ function draw(side, offset = {}) {
   if (side === "right") car(389 + (offset.other ?? 0), 187, -Math.PI / 2, "#f4b987");
   else car(172 - (offset.other ?? 0), 251, Math.PI / 2, "#f4b987");
 }
+function circle(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.fill();
+}
+function laneArrow(x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = "#e6e5cf";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 12);
+  ctx.lineTo(0, -12);
+  ctx.moveTo(-6, -5);
+  ctx.lineTo(0, -12);
+  ctx.lineTo(6, -5);
+  ctx.stroke();
+  ctx.restore();
+}
+function progressIn(time, start, end) {
+  return Math.max(0, Math.min(1, (time - start) / (end - start)));
+}
+function circleCar(angle, color) {
+  car(280 + 104 * Math.cos(angle), 217 + 104 * Math.sin(angle), angle, color);
+}
+function drawRoundabout(scene, time) {
+  box(0, 0, 560, 440, "#596f50");
+  box(229, 0, 102, 440, "#bfc0a9");
+  box(0, 165, 560, 104, "#bfc0a9");
+  circle(280, 217, 143, "#bfc0a9");
+  box(236, 0, 88, 440, "#39413e");
+  box(0, 172, 560, 90, "#39413e");
+  circle(280, 217, 136, "#39413e");
+  circle(280, 217, 74, "#bfc0a9");
+  circle(280, 217, 68, "#758755");
+  for (const [x, y, size] of [[252, 210, 20], [293, 201, 23], [281, 245, 17], [49, 51, 23], [496, 102, 27], [437, 367, 20], [101, 346, 25]]) tree(x, y, size);
+  box(278, 8, 4, 74, "#dfba78");
+  box(278, 359, 4, 81, "#dfba78");
+  box(0, 215, 145, 4, "#dfba78");
+  box(415, 215, 145, 4, "#dfba78");
+  for (let x = 238; x <= 315; x += 10) box(x, 349, 5, 13, "#e6e5cf");
+  laneArrow(279, 113, 1.5 * Math.PI);
+  laneArrow(384, 218, 0);
+  laneArrow(176, 218, Math.PI);
+  const start = scene.obstacle === "none" ? 0 : 0.5;
+  const entry = progressIn(time, start, start + 0.22);
+  const circulating = progressIn(time, start + 0.22, 1);
+  if (circulating > 0) circleCar(1.36 - 1.65 * circulating, "#dcec91");
+  else car(302, 400 - 81 * entry, entry * 1.36, "#dcec91");
+  if (scene.obstacle === "car") circleCar(2.52 - 2.65 * progressIn(time, 0, 0.52), "#f4b987");
+  if (scene.obstacle === "person") {
+    const x = 290 + 48 * progressIn(time, 0, 0.49);
+    circle(x, 353, 8, "#222d28");
+    circle(x, 353, 5, "#f4b987");
+    circle(x, 348, 3, "#f4e2c0");
+  }
+}
+function drawMerge(scene, time) {
+  box(0, 0, 560, 440, "#6e7551");
+  for (const [x, y, size] of [[53, 68, 24], [174, 46, 18], [380, 71, 22], [480, 48, 20], [484, 327, 20], [389, 393, 28], [110, 396, 19]]) tree(x, y, size);
+  ctx.fillStyle = "#bfc0a9";
+  ctx.beginPath();
+  ctx.moveTo(0, 126);
+  ctx.lineTo(560, 126);
+  ctx.lineTo(560, 268);
+  ctx.lineTo(432, 268);
+  ctx.lineTo(337, 325);
+  ctx.lineTo(0, 325);
+  ctx.fill();
+  ctx.fillStyle = "#39413e";
+  ctx.beginPath();
+  ctx.moveTo(0, 133);
+  ctx.lineTo(560, 133);
+  ctx.lineTo(560, 261);
+  ctx.lineTo(430, 261);
+  ctx.lineTo(335, 318);
+  ctx.lineTo(0, 318);
+  ctx.fill();
+  for (let x = 6; x < 560; x += 46) box(x, 195, 24, 3, "#e6e5cf");
+  for (let x = 6; x < 421; x += 46) box(x, 259, 24, 3, "#e6e5cf");
+  laneArrow(124, 166, Math.PI / 2);
+  laneArrow(504, 228, Math.PI / 2);
+  const hasGap = scene.obstacle === "gap";
+  const changing = hasGap ? progressIn(time, 0.19, 0.75) : 0;
+  const x = 190 + (hasGap ? 245 : 120) * time;
+  car(x, 290 - changing * 63, Math.PI / 2 - 0.25 * Math.sin(Math.PI * changing), "#dcec91");
+  const otherX = scene.obstacle === "blind" ? 149 : scene.obstacle === "car" ? 190 : 400;
+  car(otherX + (hasGap ? 245 : 295) * time, 228, Math.PI / 2, "#f4b987");
+  if (hasGap) car(40 + 245 * time, 228, Math.PI / 2, "#f4b987");
+}
+function drawNewScene(scene, time = 0) {
+  if (!ctx) return;
+  if (missionId === "roundabouts") drawRoundabout(scene, time);
+  else drawMerge(scene, time);
+}
+
+renderHandbookCoverage();
 render();
 </script>
 </body>
