@@ -76,6 +76,18 @@ h3{font-size:1rem;margin-bottom:4px}
 .coverage-note{margin:8px 0 0}
 .coverage-list{margin:8px 0 0;padding-left:20px;font-size:.875rem}
 .coverage-list li+li{margin-top:6px}
+.course-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.course-tools select{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:8px 12px}
+.course-tools select:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+.course-tools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime)}
+.coverage-mission{display:block;color:var(--muted)}
+.course-view{margin-bottom:18px}
+.course-view[hidden],#routine[hidden],.course-progress[hidden],footer[hidden]{display:none}
+.mock-review{padding-left:22px}
+.mock-review li{margin-bottom:16px}
+.mock-review p{margin:4px 0 0}
+.board[hidden],.legend[hidden]{display:none}
+.layout:has(.board[hidden]){grid-template-columns:minmax(0,680px)}
 @media(max-width:400px){.missions button{padding:6px;font-size:.875rem}}
 footer{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:.875rem}
 footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
@@ -85,16 +97,23 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 <body>
 <header><div class="shell bar"><div class="brand"><span class="brand-mark" aria-hidden="true">R</span>Road Ready Utah</div><span class="region">Permit practice</span></div></header>
 <main class="shell">
-<section class="course-progress" aria-labelledby="progress-heading">
+<section class="course-progress" id="course-progress" aria-labelledby="progress-heading">
 <div class="progress-heading"><h2 id="progress-heading">Course progress</h2><span id="mastered-count"></span></div>
 <progress id="module-progress" aria-label="Modules mastered"></progress>
 <div class="progress-counts" id="progress-counts"></div>
-<details>
+<details id="course-coverage">
 <summary>Utah handbook topics covered</summary>
-<p class="coverage-note">These sections support the three modules in this course. For full exam preparation, use the <a href="https://dld.utah.gov/written-knowledge-test/" target="_blank" rel="noopener">Utah Driver Handbook</a> and <a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">official practice test</a>.</p>
+<p class="coverage-note">Progress is based on the app’s lessons and activities. Utah provides the <a href="https://dld.utah.gov/written-knowledge-test/" target="_blank" rel="noopener">complete handbook</a> and <a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">official practice test</a>.</p>
 <ul class="coverage-list" id="handbook-coverage"></ul>
 </details>
 </section>
+<div class="course-tools">
+<select id="course-group" aria-label="Course chapter"></select>
+<button type="button" class="secondary" id="mock-open" aria-pressed="false">Mock exam</button>
+<button type="button" class="secondary" id="reference-open" aria-pressed="false">Handbook reference</button>
+</div>
+<section class="panel course-view" id="course-view" hidden aria-label="Course activity"></section>
+<div id="routine">
 <nav class="missions" aria-label="Driving modules" id="missions"></nav>
 <h1 id="mission-title" tabindex="-1">Four-way stop</h1>
 <p class="intro" id="mission-intro">Learn who goes first, then take the wheel at a neighborhood intersection.</p>
@@ -106,8 +125,12 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 </section>
 <section class="panel" id="panel" aria-label="Current activity"></section>
 </div>
+</div>
 </main>
 <footer><div class="shell"><span>Independent study activity · Progress saved in this browser</span><a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">Utah’s official practice test</a></div></footer>
+<script src="road-rules.js"></script>
+<script src="hazards.js"></script>
+<script src="licensing.js"></script>
 <script>
 const handbook = {
   yielding: { page: 60, label: "p. 50 · Yielding right-of-way" },
@@ -222,6 +245,31 @@ const missions = {
     mapLabel: "Freeway and acceleration lane viewed from above. Your car is in the lower lane and moves to the right."
   }
 };
+const starterModules = Object.keys(missions);
+starterModules.forEach(id => { missions[id].group = "Read the road"; });
+for (const item of [
+  ...(globalThis.roadRulesModules ?? []),
+  ...(globalThis.hazardModules ?? []),
+  ...(globalThis.licensingModules ?? [])
+]) {
+  const ruleFor = reference => {
+    const key = reference.href ?? reference.page + "|" + reference.label;
+    handbook[key] = reference;
+    return key;
+  };
+  missions[item.id] = {
+    title: item.title,
+    intro: item.intro,
+    group: item.group,
+    lessons: item.lessons.map(({title, text, source}) => [title, text, [ruleFor(source)]]),
+    questions: item.questions.map(({prompt, correct, source, ...question}) =>
+      ({...question, question: prompt, answer: correct, rule: ruleFor(source)})),
+    scenes: item.scenes.map(({correct, source, ...scene}) =>
+      ({...scene, answer: correct, rule: ruleFor(source)})),
+    mapLabel: "Overview illustration. The scene text describes the driving decision."
+  };
+}
+const groups = ["Read the road", "Control the car", "Share the road", "Handle hazards", "Know your responsibilities", "Get ready for the real permit"];
 const labels = ["Learn", "Practice", "Drive", "Awards"];
 const missionNavigation = document.getElementById("missions");
 const missionTitle = document.getElementById("mission-title");
@@ -230,6 +278,14 @@ const masteredCount = document.getElementById("mastered-count");
 const moduleProgress = document.getElementById("module-progress");
 const progressCounts = document.getElementById("progress-counts");
 const handbookCoverage = document.getElementById("handbook-coverage");
+const coverageDetails = document.getElementById("course-coverage");
+const courseProgress = document.getElementById("course-progress");
+const groupSelect = document.getElementById("course-group");
+const courseView = document.getElementById("course-view");
+const routine = document.getElementById("routine");
+const mockOpen = document.getElementById("mock-open");
+const referenceOpen = document.getElementById("reference-open");
+const courseFooter = document.querySelector("footer");
 const storageKey = "road-ready-utah-v1";
 const panel = document.getElementById("panel");
 const navigation = document.getElementById("steps");
@@ -255,6 +311,8 @@ try {
   if (Object.hasOwn(missions, saved)) missionId = saved;
 } catch {}
 let mission = missions[missionId];
+let chapter = mission.group;
+let currentCourseView = "";
 let { questions, scenes } = mission;
 let progress = records[missionId];
 function firstIncomplete(items, total, isDone) {
@@ -279,9 +337,10 @@ function save() {
   try { localStorage.setItem(keyFor(missionId), JSON.stringify(progress)); } catch {}
 }
 function source(rule) {
-  const {page, label} = handbook[rule];
-  return `<a class="source" target="_blank" rel="noopener" href="${handbookPage(page)}">Show me in the handbook <span>· ${label}</span></a>`;
+  const reference = handbook[rule];
+  return `<a class="source" target="_blank" rel="noopener" href="${referenceUrl(reference)}">${reference.href ? "View official source" : "Show me in the handbook"} <span>· ${reference.label}</span></a>`;
 }
+const referenceUrl = ({page, href}) => href ?? handbookPage(page);
 function handbookPage(page) {
   return `https://dld.utah.gov/wp-content/uploads/Driver-Handbook-2026.pdf#page=${page}`;
 }
@@ -292,7 +351,7 @@ function focusPanel(selector) {
   panel.querySelector(selector)?.focus();
 }
 function renderNav() {
-  navigation.innerHTML = labels.map((label, index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ""} ${unlocked(index) ? "" : "disabled"}>${label}</button>`).join("");
+  navigation.innerHTML = labels.map((label, index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ""} ${unlocked(index) ? "" : "disabled"}>${index === 2 && mission.group === "Get ready for the real permit" ? "Apply" : label}</button>`).join("");
 }
 function missionComplete(id) {
   const record = records[id];
@@ -302,7 +361,8 @@ function missionComplete(id) {
     record.scenes.every(done => done === true);
 }
 function renderMissions() {
-  missionNavigation.innerHTML = Object.entries(missions).map(([id, item]) => {
+  groupSelect.value = chapter;
+  missionNavigation.innerHTML = Object.entries(missions).filter(([, item]) => item.group === chapter).map(([id, item]) => {
     const record = records[id];
     const status = missionComplete(id) ? "Complete" : record.lesson
       ? `${record.answers.filter(Number.isInteger).length}/${item.questions.length} questions · ${record.scenes.filter(Boolean).length}/${item.scenes.length} scenes`
@@ -324,27 +384,36 @@ function renderCourseProgress() {
   progressCounts.innerHTML = `
     <span>${lessonsReviewed}/${entries.length} lessons reviewed</span>
     <span>${questionsAnswered}/${totalQuestions} practice questions answered</span>
-    <span>${scenesPassed}/${totalScenes} driving scenes passed</span>`;
+    <span>${scenesPassed}/${totalScenes} scenarios passed</span>`;
 }
 function renderHandbookCoverage() {
-  handbookCoverage.innerHTML = Object.values(missions).map(item => {
+  handbookCoverage.innerHTML = Object.entries(missions).map(([id, item]) => {
+    const record = records[id];
     const rules = new Set([
       ...item.lessons.flatMap(([, , references]) => references),
-      ...item.questions.map(question => question.rule)
+      ...item.questions.map(question => question.rule),
+      ...item.scenes.map(scene => scene.rule ?? "yielding")
     ]);
     const links = [...rules].map(rule => {
-      const {page, label} = handbook[rule];
-      return `<a href="${handbookPage(page)}" target="_blank" rel="noopener">${label}</a>`;
+      const reference = handbook[rule];
+      const reviewed = record.lesson && item.lessons.some(([, , references]) => references.includes(rule));
+      const practiced = item.questions.some((question, index) => question.rule === rule && Number.isInteger(record.answers[index]));
+      const applied = item.scenes.some((scene, index) => (scene.rule ?? "yielding") === rule && record.scenes[index]);
+      const status = [reviewed && "lesson reviewed", practiced && "practiced", applied && "applied in a scenario"].filter(Boolean).join(", ");
+      return `<span class="coverage-mission"><a href="${referenceUrl(reference)}" target="_blank" rel="noopener">${reference.label}</a> · ${status || "Up next"}</span>`;
     });
-    return `<li><strong>${item.title}</strong> · ${links.join(" · ")}</li>`;
+    return `<li><strong>${item.title}</strong>${links.join("")}</li>`;
   }).join("");
 }
 function render() {
   renderCourseProgress();
+  if (coverageDetails.open) renderHandbookCoverage();
   renderMissions();
   missionTitle.textContent = mission.title;
   missionIntro.textContent = mission.intro;
   canvas.setAttribute("aria-label", mission.mapLabel);
+  document.querySelector(".legend").hidden = !starterModules.includes(missionId);
+  document.querySelector(".board").hidden = mission.group === "Get ready for the real permit";
   renderNav();
   cancelAnimationFrame(frame);
   if (step === 0) renderLearn();
@@ -353,7 +422,8 @@ function render() {
   if (step === 3) renderPermit();
   if (step !== 2) {
     if (missionId === "four-way") draw("right");
-    else drawNewScene(scenes[0]);
+    else if (starterModules.includes(missionId)) drawNewScene(scenes[0]);
+    else drawCourseScene(scenes[0].visual);
   }
 }
 function renderLearn() {
@@ -373,7 +443,7 @@ function renderPractice() {
     <p class="eyebrow">Practice · ${questionIndex + 1} of ${questions.length}</p>
     <h2 tabindex="-1">${item.question}</h2>
     ${item.options.map((option, index) => `<button type="button" class="option ${answered && index === item.answer ? "correct" : ""}" data-answer="${index}" aria-pressed="${selected === index}" ${answered ? "disabled" : ""}>${option}</button>`).join("")}
-    ${answered ? `<div class="feedback ${selected === item.answer ? "good" : ""}" tabindex="-1"><h3>${selected === item.answer ? "Correct" : "Here’s what to watch for"}</h3><p>${item.explanation}</p>${source(item.rule)}</div><div class="controls">${control(last ? "Start driving" : "Next question", last ? "drive" : "next-question")}</div>` : ""}`;
+    ${answered ? `<div class="feedback ${selected === item.answer ? "good" : ""}" tabindex="-1"><h3>${selected === item.answer ? "Correct" : "Here’s what to watch for"}</h3><p>${item.explanation}</p>${source(item.rule)}</div><div class="controls">${control(last ? (mission.group === "Get ready for the real permit" ? "Apply what you learned" : "Start scenarios") : "Next question", last ? "drive" : "next-question")}</div>` : ""}`;
 }
 function renderScene() {
   const scene = scenes[sceneIndex];
@@ -381,12 +451,17 @@ function renderScene() {
   const arrived = result ? "Both cars are stopped at the start of the scene." : "Watch the two cars approach their stop lines.";
   if (missionId === "four-way") canvas.setAttribute("aria-label", `Four-way stop. Your car approaches from the bottom and the other car from the ${scene.side}. ${arrived}`);
   panel.innerHTML = `
-    <p class="eyebrow">Drive · ${sceneIndex + 1} of ${scenes.length}</p>
+    <p class="eyebrow">${mission.group === "Get ready for the real permit" ? "Apply" : "Drive"} · ${sceneIndex + 1} of ${scenes.length}</p>
     <h2 tabindex="-1">${scene.title}</h2>
     <p class="scenario">${scene.prompt}</p>
     ${result ? `<div class="feedback ${result.correct ? "good" : ""}" tabindex="-1"><h3>${result.correct ? "You read it right" : "Try this one again"}</h3><p>${scene.explanation}</p>${source(scene.rule ?? "yielding")}</div>
       <div class="controls">${result.correct ? control(sceneIndex === scenes.length - 1 ? "View awards" : "Next scene", sceneIndex === scenes.length - 1 ? "permit" : "next-scene") : ""}${control("Replay scene", "replay", result.correct ? "secondary" : "primary")}</div>`
-      : `<div class="controls">${control(mission.actions[0], "wait", "secondary")}${control(mission.actions[1], "go", "secondary")}</div>`}`;
+      : scene.options ? scene.options.map((option, index) => control(option, `scene-${index}`, "option")).join("")
+        : `<div class="controls">${control(mission.actions[0], "wait", "secondary")}${control(mission.actions[1], "go", "secondary")}</div>`}`;
+  if (scene.options) {
+    drawCourseScene(scene.visual, result?.correct);
+    return;
+  }
   if (missionId !== "four-way") {
     if (result?.correct) runAnimation(time => drawNewScene(scene, time), 1600);
     else drawNewScene(scene);
@@ -412,13 +487,14 @@ function renderScene() {
 }
 function renderPermit() {
   const completed = Object.keys(missions).filter(missionComplete);
-  const licensed = completed.length === Object.keys(missions).length;
+  const licensed = starterModules.every(missionComplete);
+  const fullCourse = completed.length === Object.keys(missions).length && completed.length > starterModules.length;
   const next = Object.keys(missions).find(id => !missionComplete(id));
   const award = licensed ? "In-game Driver License" : missionComplete("four-way") ? "In-game Learner Permit" : "Module complete";
   panel.innerHTML = `
     <p class="eyebrow">Awards</p>
     <h2 tabindex="-1">${mission.title} complete</h2>
-    <div class="permit-card"><span>ROAD READY UTAH</span><strong>${award}</strong><p>${completed.length} of ${Object.keys(missions).length} modules mastered</p></div>
+    <div class="permit-card"><span>ROAD READY UTAH</span><strong>${award}</strong><p>${fullCourse ? "Full handbook course complete · " : ""}${completed.length} of ${Object.keys(missions).length} modules mastered</p></div>
     <p class="scenario">Game achievements for this Utah permit practice course.</p>
     <div class="controls">${next ? `<button type="button" class="primary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Drive the scenes again", "restart-drive", "secondary")}</div>`;
 }
@@ -426,6 +502,7 @@ function selectMission(id) {
   if (id === missionId || !Object.hasOwn(missions, id)) return;
   missionId = id;
   mission = missions[id];
+  chapter = mission.group;
   ({questions, scenes} = mission);
   progress = records[id];
   questionIndex = Math.min(practiceCount(), questions.length - 1);
@@ -437,6 +514,15 @@ function selectMission(id) {
 missionNavigation.addEventListener("click", event => {
   const button = event.target.closest("[data-mission]");
   if (button) selectMission(button.dataset.mission);
+});
+groupSelect.addEventListener("change", () => {
+  setCourseView("");
+  const chapterModules = Object.keys(missions).filter(id => missions[id].group === groupSelect.value);
+  selectMission(chapterModules.find(id => records[id].lesson && !missionComplete(id)) ??
+    chapterModules.find(id => !missionComplete(id)) ?? chapterModules[0]);
+});
+coverageDetails.addEventListener("toggle", () => {
+  if (coverageDetails.open) renderHandbookCoverage();
 });
 function goTo(next) {
   if (!unlocked(next)) return;
@@ -466,6 +552,12 @@ panel.addEventListener("click", event => {
     focusPanel(".feedback");
     return;
   }
+  const action = button.dataset.action;
+  if (action === "go" || action === "wait" || action?.startsWith("scene-")) {
+    const choice = action.startsWith("scene-") ? Number(action.slice(6)) : action;
+    resolveScene(choice);
+    return;
+  }
   switch (button.dataset.action) {
     case "practice":
       progress.lesson = true;
@@ -478,23 +570,22 @@ panel.addEventListener("click", event => {
     case "next-scene": sceneIndex += 1; sceneFeedback = null; break;
     case "replay": sceneFeedback = null; break;
     case "restart-drive": step = 2; sceneIndex = 0; sceneFeedback = null; break;
-    case "go":
-    case "wait": {
-      const correct = button.dataset.action === scenes[sceneIndex].answer;
-      sceneFeedback = { correct };
-      if (correct) {
-        progress.scenes[sceneIndex] = true;
-        save();
-      }
-      render();
-      focusPanel(".feedback");
-      return;
-    }
     default: return;
   }
   render();
   focusPanel("h2");
 });
+function resolveScene(choice) {
+  if (sceneFeedback) return;
+  const correct = choice === scenes[sceneIndex].answer;
+  sceneFeedback = {correct};
+  if (correct) {
+    progress.scenes[sceneIndex] = true;
+    save();
+  }
+  render();
+  focusPanel(".feedback");
+}
 function animate(side, offsets, duration) {
   runAnimation(time => draw(side, offsets(time)), duration);
 }
@@ -700,7 +791,229 @@ function drawNewScene(scene, time = 0) {
   else drawMerge(scene, time);
 }
 
-renderHandbookCoverage();
+const examSize = 50;
+const examKey = "road-ready-utah-mock-v1";
+const examBank = Object.fromEntries(Object.entries(missions).flatMap(([id, item]) =>
+  item.questions.map((question, index) => [id + "/" + index, {...question, moduleTitle: item.title}])
+));
+let exam = null;
+let review = null;
+try {
+  const prior = JSON.parse(localStorage.getItem(examKey));
+  if (prior && Array.isArray(prior.keys) && prior.keys.length === examSize &&
+    new Set(prior.keys).size === examSize && prior.keys.every(key => Object.hasOwn(examBank, key)) &&
+    Array.isArray(prior.answers) && prior.answers.length <= examSize &&
+    prior.answers.every((answer, index) => Number.isInteger(answer) && examBank[prior.keys[index]].options[answer] !== undefined)) {
+    exam = prior;
+  }
+} catch {}
+function shuffle(items) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}
+function createExam() {
+  const moduleQuestions = Object.entries(missions).map(([id, item]) =>
+    shuffle(item.questions.map((_, index) => id + "/" + index))
+  );
+  const first = moduleQuestions.map(keys => keys[0]);
+  const rest = shuffle(moduleQuestions.flatMap(keys => keys.slice(1)));
+  return {keys: shuffle([...first, ...rest].slice(0, examSize)), answers: []};
+}
+function storeExam() {
+  try { localStorage.setItem(examKey, JSON.stringify(exam)); } catch {}
+}
+function focusCourse() {
+  courseView.querySelector("h2")?.focus();
+}
+function renderExam() {
+  const inExam = exam && exam.answers.length < examSize;
+  courseProgress.hidden = Boolean(inExam);
+  courseFooter.hidden = Boolean(inExam);
+  referenceOpen.hidden = Boolean(inExam);
+  if (Object.keys(examBank).length < examSize) {
+    courseView.innerHTML = '<h2 tabindex="-1">Mock exam</h2><p>The course needs 50 review questions before a mock exam can start.</p>';
+    return;
+  }
+  if (!exam) {
+    courseView.innerHTML = `<h2 tabindex="-1">Utah permit mock exam</h2>
+      <p>Try 50 original questions covering the course. Close your handbook for this round. You’ll see your score and handbook links after the last question.</p>
+      <div class="controls">${control("Start mock exam", "start-exam")}${control("10-question mixed review", "start-review", "secondary")}</div>`;
+    return;
+  }
+  const index = exam.answers.length;
+  if (index < examSize) {
+    const item = examBank[exam.keys[index]];
+    courseView.innerHTML = `<p class="eyebrow">Mock exam · ${index + 1} of ${examSize}</p>
+      <h2 tabindex="-1">${item.question}</h2>
+      ${item.options.map((option, choice) => control(option, "exam-answer-" + choice, "option")).join("")}`;
+    return;
+  }
+  const results = exam.keys.map((key, number) => ({item: examBank[key], answer: exam.answers[number]}));
+  const missed = results.filter(({item, answer}) => item.answer !== answer);
+  const topics = [...new Set(missed.map(({item}) => item.moduleTitle))];
+  courseView.innerHTML = `<p class="eyebrow">Mock exam complete</p>
+    <h2 tabindex="-1">${examSize - missed.length} of ${examSize} correct</h2>
+    ${missed.length ? `<p>Revisit ${topics.join(", ")}.</p>
+      <ol class="mock-review">${missed.map(({item, answer}) => `<li><strong>${item.question}</strong>
+        <p>Your answer · ${item.options[answer]}</p><p>Correct answer · ${item.options[item.answer]}</p>
+        <p>${item.explanation}</p>${source(item.rule)}</li>`).join("")}</ol>` : "<p>You answered every question correctly.</p>"}
+    <div class="controls">${control("Take another mock exam", "start-exam")}${control("10-question mixed review", "start-review", "secondary")}</div>`;
+}
+function renderReview() {
+  const {items, index, answer, score} = review;
+  if (index === items.length) {
+    courseView.innerHTML = `<h2 tabindex="-1">Mixed review complete</h2><p>${score} of ${items.length} correct</p>
+      <div class="controls">${control("Start mock exam", "start-exam")}${control("Review another set", "start-review", "secondary")}</div>`;
+    return;
+  }
+  const item = items[index];
+  const answered = Number.isInteger(answer);
+  courseView.innerHTML = `<p class="eyebrow">Mixed review · ${index + 1} of ${items.length}</p>
+    <h2 tabindex="-1">${item.question}</h2>
+    ${item.options.map((option, choice) =>
+      `<button type="button" class="option ${answered && choice === item.answer ? "correct" : ""}" data-action="review-answer-${choice}" ${answered ? "disabled" : ""}>${option}</button>`
+    ).join("")}
+    ${answered ? `<div class="feedback ${answer === item.answer ? "good" : ""}" tabindex="-1">
+      <h3>${answer === item.answer ? "Correct" : "Review this concept"}</h3><p>${item.explanation}</p>${source(item.rule)}</div>
+      <div class="controls">${control(index + 1 === items.length ? "See score" : "Next question", "next-review")}</div>` : ""}`;
+}
+function renderReference() {
+  const items = globalThis.handbookReference ?? [];
+  courseView.innerHTML = `<h2 tabindex="-1">Handbook reference</h2>
+    <p>Look up handbook sections and Utah Driver License Division resources.</p>
+    <div class="controls"><label for="reference-search">Search topics</label></div>
+    <input id="reference-search" type="search" autocomplete="off">
+    <div id="reference-results"></div>`;
+  const input = courseView.querySelector("#reference-search");
+  const results = courseView.querySelector("#reference-results");
+  function update() {
+    const filter = input.value.trim().toLowerCase();
+    const matches = items.filter(item => [item.title, item.text, item.source.label].join(" ").toLowerCase().includes(filter));
+    results.innerHTML = matches.map(({title, text, source: ref}) =>
+      `<div class="card"><h3>${title}</h3><p>${text}</p><a class="source" href="${referenceUrl(ref)}" target="_blank" rel="noopener">${ref.label}</a></div>`
+    ).join("") || "<p>No matching handbook topics.</p>";
+  }
+  if (input && results) {
+    input.addEventListener("input", update);
+    update();
+  }
+}
+function setCourseView(next) {
+  currentCourseView = next;
+  courseProgress.hidden = false;
+  courseFooter.hidden = false;
+  referenceOpen.hidden = false;
+  courseView.hidden = !next;
+  routine.hidden = Boolean(next);
+  mockOpen.setAttribute("aria-pressed", String(next === "mock" || next === "review"));
+  referenceOpen.setAttribute("aria-pressed", String(next === "reference"));
+  if (next === "mock") renderExam();
+  if (next === "reference") renderReference();
+  if (next === "review") renderReview();
+  if (next) focusCourse();
+}
+mockOpen.addEventListener("click", () => setCourseView(["mock", "review"].includes(currentCourseView) ? "" : "mock"));
+referenceOpen.addEventListener("click", () => setCourseView(currentCourseView === "reference" ? "" : "reference"));
+courseView.addEventListener("click", event => {
+  const action = event.target.closest("button")?.dataset.action;
+  if (action === "start-review") {
+    const items = createExam().keys.slice(0, 10).map(key => examBank[key]);
+    review = {items, index: 0, answer: null, score: 0};
+    setCourseView("review");
+    return;
+  }
+  if (action === "next-review" && Number.isInteger(review?.answer)) {
+    review.index += 1;
+    review.answer = null;
+    renderReview();
+    focusCourse();
+    return;
+  }
+  if (action?.startsWith("review-answer-") && review && review.answer === null) {
+    review.answer = Number(action.slice(14));
+    if (review.answer === review.items[review.index].answer) review.score += 1;
+    renderReview();
+    courseView.querySelector(".feedback")?.focus();
+    return;
+  }
+  if (action === "start-exam") {
+    exam = createExam();
+  } else if (action?.startsWith("exam-answer-") && exam && exam.answers.length < examSize) {
+    exam.answers.push(Number(action.slice(12)));
+  } else {
+    return;
+  }
+  storeExam();
+  setCourseView("mock");
+});
+groupSelect.innerHTML = groups.filter(group => Object.values(missions).some(item => item.group === group))
+  .map(group => `<option>${group}</option>`).join("");
+
+function drawCourseScene(visual, solved = false) {
+  if (!ctx) return;
+  if (visual === "intersection") {
+    draw("right");
+    return;
+  }
+  if (visual === "highway") {
+    drawMerge({obstacle: "gap"}, 0);
+    return;
+  }
+  const cabin = visual === "dashboard" || visual === "checklist";
+  const weather = visual === "weather";
+  const parking = visual === "parking";
+  const rail = visual === "rail";
+  box(0, 0, 560, 440, weather ? "#4d6263" : "#5c7357");
+  if (cabin) {
+    box(53, 54, 454, 330, "#aeb2a1", 38);
+    box(82, 79, 396, 275, "#39413e", 28);
+    box(110, 104, 340, 99, "#69816d", 16);
+    circle(186, 274, 45, "#242e2b");
+    circle(186, 274, 29, "#69756b");
+    box(267, 230, 138, 77, "#29332f", 9);
+    for (let x = 286; x < 385; x += 15) box(x, 261, 8, 14, "#a9b68a", 2);
+    return;
+  }
+  for (const [x,y] of [[59,64],[117,111],[472,74],[442,350],[39,385],[518,241]]) tree(x,y,22);
+  box(140, 0, 280, 440, "#bdbea9", 5);
+  box(153, 0, 254, 440, "#39413e");
+  if (parking) {
+    for (let y = 32; y <= 400; y += 70) {
+      box(156, y, 58, 3, "#e6e5cf");
+      box(346, y, 58, 3, "#e6e5cf");
+    }
+    car(185, 137, Math.PI / 2, "#f4b987");
+    car(375, 275, -Math.PI / 2, "#f4b987");
+  } else {
+    for (let y = 6; y < 440; y += 46) box(278, y, 4, 24, "#e1bd77");
+  }
+  if (rail) {
+    for (let x = 0; x < 560; x += 19) box(x, 121, 8, 40, "#685b46");
+    box(0, 129, 560, 4, "#d6d5c4");
+    box(0, 149, 560, 4, "#d6d5c4");
+  }
+  if (weather) {
+    for (let x = 31; x < 560; x += 52) {
+      for (let y = 15 + x % 7; y < 440; y += 48) box(x, y, 2, 11, "#849b9d", 1);
+    }
+  }
+  car(320, 324, 0, "#dcec91");
+  if (solved) {
+    circle(320, 385, 15, "#dcec91");
+    ctx.strokeStyle = "#26352b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(313, 384);
+    ctx.lineTo(318, 389);
+    ctx.lineTo(327, 380);
+    ctx.stroke();
+  }
+}
+
 render();
 </script>
 </body>
