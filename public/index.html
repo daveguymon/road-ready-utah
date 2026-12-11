@@ -373,6 +373,9 @@ function missionComplete(id) {
     record.answers.every(Number.isInteger) && record.scenes.length === item.scenes.length &&
     record.scenes.every(done => done === true);
 }
+function courseComplete() {
+  return Object.keys(missions).every(missionComplete);
+}
 function renderMissions() {
   groupSelect.value = chapter;
   missionNavigation.innerHTML = Object.entries(missions).filter(([, item]) => item.group === chapter).map(([id, item]) => {
@@ -500,14 +503,13 @@ function renderScene() {
 }
 function renderPermit() {
   const completed = Object.keys(missions).filter(missionComplete);
-  const licensed = starterModules.every(missionComplete);
-  const fullCourse = completed.length === Object.keys(missions).length && completed.length > starterModules.length;
+  const licensed = courseComplete();
   const next = Object.keys(missions).find(id => !missionComplete(id));
   const award = licensed ? "In-game Driver License" : missionComplete("four-way") ? "In-game Learner Permit" : "Module complete";
   panel.innerHTML = `
     <p class="eyebrow">Awards</p>
     <h2 tabindex="-1">${mission.title} complete</h2>
-    <div class="permit-card"><span class="badge-preview">${badgeIcon(badgeTheme[mission.group], true, missionId)}</span><span>BADGE EARNED</span><strong>${mission.title}</strong><p>${award} · ${completed.length} of ${Object.keys(missions).length} modules mastered${fullCourse ? " · Full course complete" : ""}</p></div>
+    <div class="permit-card"><span class="badge-preview">${badgeIcon(badgeTheme[mission.group], true, missionId)}</span><span>BADGE EARNED</span><strong>${mission.title}</strong><p>${award} · ${completed.length} of ${Object.keys(missions).length} modules mastered${licensed ? " · Full course complete" : ""}</p></div>
     <p class="scenario">Game achievements for this Utah permit practice course.</p>
     <div class="controls">${control("View badge collection", "view-badges")}${next ? `<button type="button" class="secondary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Replay scenarios", "restart-drive", "secondary")}</div>`;
   paintBadges(panel);
@@ -1059,8 +1061,8 @@ const badgeTheme = {
 };
 const milestoneBadges = [
   {title:"In-game Learner Permit", icon:"key", color:"#dcec91", requirement:"Complete Four-way stop", earned:() => missionComplete("four-way")},
-  {title:"In-game Driver License", icon:"passport", color:"#93d7c8", requirement:"Complete all three starter modules", earned:() => starterModules.every(missionComplete)},
-  {title:"Full Course Champion", icon:"star", color:"#f2d489", requirement:"Complete every module", earned:() => Object.keys(missions).every(missionComplete)}
+  {title:"In-game Driver License", icon:"passport", color:"#93d7c8", requirement:`Complete all ${Object.keys(missions).length} modules`, earned:courseComplete},
+  {title:"Full Course Champion", icon:"star", color:"#f2d489", requirement:"Complete every module", earned:courseComplete}
 ];
 function badgeIcon(theme, earned, id = "") {
   return `<canvas class="badge-icon" width="152" height="152" aria-hidden="true" data-icon="${theme.icon}" data-color="${theme.color}" data-earned="${earned}" data-badge-id="${id}"></canvas>`;
