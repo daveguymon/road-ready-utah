@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151b18">
+<title>Road Ready Utah | Four-Way Stop</title>
+<meta name="description" content="Learn Utah's four-way stop rules, try five practice questions, and put your judgment to work in three animated traffic scenes.">
+<style>
+:root{color-scheme:dark;--bg:#151b18;--panel:#202923;--ink:#f4f1e3;--muted:#b7c5b8;--line:#3b4a40;--lime:#dcec91;--sand:#f4b987;--road:#333a38}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sand);outline-offset:4px}
+a{color:var(--lime);text-underline-offset:.25em}
+.shell{max-width:1120px;margin:auto;padding:0 24px}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:72px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:-.03em;font-size:1.12rem}
+.brand-mark{display:grid;place-items:center;width:32px;height:32px;background:var(--lime);color:var(--bg);border-radius:9px;font-weight:950}
+.region{color:var(--muted);font-size:.875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+main{padding-top:40px!important;padding-bottom:34px!important}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1;letter-spacing:-.075em;margin-bottom:14px}
+h2{font-size:clamp(1.55rem,3vw,2rem);line-height:1.15;letter-spacing:-.035em;margin-bottom:12px}
+h3{font-size:1rem;margin-bottom:4px}
+.intro{color:var(--muted);margin-bottom:24px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:22px}
+.steps button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:8px;font-size:.9rem;font-weight:750}
+.steps button[aria-current]{background:var(--lime);color:var(--bg);border-color:var(--lime)}
+.steps button:disabled{color:#a0ada1;background:transparent}
+.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+.board,.panel{border:1px solid var(--line);border-radius:17px;background:var(--panel);overflow:hidden}
+.board canvas{width:100%;display:block;aspect-ratio: 560/440;background:#4f694e}
+.legend{display:flex;flex-wrap:wrap;gap:12px 20px;padding:12px 16px;color:var(--muted);font-size:.875rem}
+.legend span{display:flex;gap:7px;align-items:center}
+.dot{width:11px;height:11px;border-radius:3px;background:var(--lime)}
+.dot.other{background:var(--sand)}
+.panel{padding:clamp(16px,3vw,28px)}
+.eyebrow{color:var(--lime);font-weight:800;font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:9px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin:9px 0}
+.card p{color:var(--muted);margin-bottom:0}
+.source{display:inline-block;margin:9px 0 0;font-size:.875rem}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.primary,.secondary,.option{border-radius:10px;padding:10px 14px;min-height:44px;font-weight:760}
+.primary{background:var(--lime);border:1px solid var(--lime);color:var(--bg)}
+.secondary,.option{background:transparent;border:1px solid #657569;color:var(--ink)}
+.primary:hover:not(:disabled){background:#f0fac1}
+.secondary:hover:not(:disabled),.option:hover:not(:disabled){border-color:var(--lime)}
+.option{display:block;text-align:left;width:100%;margin:8px 0}
+.option[aria-pressed="true"]{border-color:var(--sand)}
+.option.correct{border-color:var(--lime);color:var(--lime)}
+.feedback{border-left:3px solid var(--sand);padding:8px 12px;margin:14px 0 0;background:var(--bg)}
+.feedback.good{border-color:var(--lime)}
+.feedback p{margin:0;color:var(--muted)}
+.scenario{color:var(--muted)}
+.permit-card{border:1px solid var(--lime);border-radius:14px;padding:20px;background:#303c28;margin-bottom:12px}
+.permit-card strong{display:block;font-size:1.65rem;line-height:1.13;margin:5px 0 12px}
+.permit-card p{margin:0;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:.875rem}
+footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
+@media(max-width:720px){.shell{padding:0 14px}.bar{min-height:60px}main{padding-top:25px!important}.layout{grid-template-columns:1fr}.board canvas{max-height:300px;object-fit:contain}.intro{margin-bottom:16px}.steps{margin-bottom:13px}.layout{gap:12px}.steps button{font-size:.875rem;padding:6px}}
+</style>
+</head>
+<body>
+<header><div class="shell bar"><div class="brand"><span class="brand-mark" aria-hidden="true">R</span>Road Ready Utah</div><span class="region">Permit practice</span></div></header>
+<main class="shell">
+<h1>Four-way stop</h1>
+<p class="intro">Learn who goes first, then take the wheel at a neighborhood intersection.</p>
+<nav class="steps" aria-label="Mission steps" id="steps"></nav>
+<div class="layout">
+<section class="board" aria-label="Intersection diagram">
+<canvas id="intersection" width="560" height="440" role="img" aria-label="Four-way stop viewed from above. Your car approaches from the bottom.">Your car approaches the four-way stop from the bottom of the map. The lesson text describes the other driver.</canvas>
+<div class="legend"><span><i class="dot" aria-hidden="true"></i>Your car</span><span><i class="dot other" aria-hidden="true"></i>Other driver</span></div>
+</section>
+<section class="panel" id="panel" aria-label="Current activity"></section>
+</div>
+</main>
+<footer><div class="shell"><span>Independent study activity · Progress saved in this browser</span><a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">Utah’s official practice test</a></div></footer>
+<script>
+const handbook = {
+  yielding: { page: 60, label: "p. 50 · Yielding right-of-way" },
+  stopping: { page: 45, label: "p. 35 · Stopping" }
+};
+const questions = [
+  {
+    question: "You approach a stop sign and the intersection looks empty. What should you do?",
+    options: ["Slow down and roll through", "Come to a complete stop", "Stop only if another driver arrives"],
+    answer: 1, explanation: "Come to a complete stop at every stop sign, even when the intersection looks empty.", rule: "stopping"
+  },
+  {
+    question: "A driver on your left is already stopped when you arrive. Who should go first?",
+    options: ["The driver on your left", "You, because you’re on their right", "Whoever starts moving first"],
+    answer: 0, explanation: "Yield to the driver who reached the intersection before you.", rule: "yielding"
+  },
+  {
+    question: "You and a driver on your right stop at the same time. What should you do?",
+    options: ["Go first if you’re heading straight", "Wave and go at the same time", "Let the driver on your right go first"],
+    answer: 2, explanation: "When you arrive at the same time at a four-way stop, yield to the driver on your right.", rule: "yielding"
+  },
+  {
+    question: "You stop first, then another car stops on your right. The crossing is clear. Who has priority?",
+    options: ["The other driver because they’re on your right", "You, because you arrived first", "The driver with the larger car"],
+    answer: 1, explanation: "Arrival order comes first here. The rule about the driver on the right applies when you arrive at the same time.", rule: "yielding"
+  },
+  {
+    question: "You stop first, but a cyclist is still crossing the intersection. What should you do?",
+    options: ["Wait until the cyclist has cleared your path and it’s safe", "Drive ahead because you arrived first", "Drive around the cyclist"],
+    answer: 0, explanation: "Yield to bicyclists and others still in the intersection. Check that it’s safe before you proceed.", rule: "yielding"
+  }
+];
+const scenes = [
+  {
+    title: "Someone beat you there",
+    prompt: "The orange car on your left reached the stop first. You’re both stopped now, and both drivers plan to go straight.",
+    side: "left", order: ["other", "you"], answer: "wait",
+    explanation: "Yield to the driver who arrived before you. Once they’ve cleared the intersection, check that it’s safe to go."
+  },
+  {
+    title: "A simultaneous stop",
+    prompt: "The orange car on your right stops at the same time you do. Both drivers plan to go straight.",
+    side: "right", order: ["both"], answer: "wait",
+    explanation: "At a four-way stop, yield to the driver on your right when you both arrive at the same time."
+  },
+  {
+    title: "Your turn",
+    prompt: "You stopped first. The orange car on your right stopped after you and stays stopped. The intersection is clear. Both drivers plan to go straight.",
+    side: "right", order: ["you", "other"], answer: "go",
+    explanation: "You arrived first. With the intersection clear and the other driver yielding, you can proceed when it’s safe."
+  }
+];
+const labels = ["Learn", "Practice", "Drive", "Permit"];
+const storageKey = "road-ready-utah-v1";
+const panel = document.getElementById("panel");
+const navigation = document.getElementById("steps");
+const canvas = document.getElementById("intersection");
+const ctx = canvas.getContext("2d");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const initial = { lesson: false, answers: [], scenes: [] };
+let progress = initial;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && typeof saved.lesson === "boolean" && Array.isArray(saved.answers) && Array.isArray(saved.scenes)) {
+    progress = {
+      lesson: saved.lesson,
+      answers: saved.answers.slice(0, questions.length).map((answer, index) =>
+        Number.isInteger(answer) && questions[index].options[answer] !== undefined ? answer : null),
+      scenes: saved.scenes.slice(0, scenes.length).map(value => value === true)
+    };
+  }
+} catch {}
+function firstIncomplete(items, total, isDone) {
+  for (let index = 0; index < total; index += 1) {
+    if (!isDone(items[index])) return index;
+  }
+  return total;
+}
+const practiceCount = () => firstIncomplete(progress.answers, questions.length, answer => Number.isInteger(answer));
+const sceneCount = () => firstIncomplete(progress.scenes, scenes.length, done => done === true);
+function unlocked(step) {
+  return step === 0 || (progress.lesson && (
+    step === 1 || (practiceCount() === questions.length && (step === 2 || sceneCount() === scenes.length))
+  ));
+}
+let step = [3, 2, 1, 0].find(unlocked);
+let questionIndex = Math.min(practiceCount(), questions.length - 1);
+let sceneIndex = Math.min(sceneCount(), scenes.length - 1);
+let sceneFeedback = null;
+let frame = 0;
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch {}
+}
+function source(rule) {
+  const {page, label} = handbook[rule];
+  return `<a class="source" target="_blank" rel="noopener" href="https://dld.utah.gov/wp-content/uploads/Driver-Handbook-2026.pdf#page=${page}">Show me in the handbook <span>· ${label}</span></a>`;
+}
+function control(label, action, type = "primary") {
+  return `<button type="button" class="${type}" data-action="${action}">${label}</button>`;
+}
+function focusPanel(selector) {
+  panel.querySelector(selector)?.focus();
+}
+function renderNav() {
+  navigation.innerHTML = labels.map((label, index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ""} ${unlocked(index) ? "" : "disabled"}>${label}</button>`).join("");
+}
+function render() {
+  renderNav();
+  cancelAnimationFrame(frame);
+  if (step === 0) renderLearn();
+  if (step === 1) renderPractice();
+  if (step === 2) renderScene();
+  if (step === 3) renderPermit();
+  if (step !== 2) draw("right");
+}
+function renderLearn() {
+  panel.innerHTML = `
+    <p class="eyebrow">Learn</p>
+    <h2 tabindex="-1">Who goes first?</h2>
+    <div class="card"><h3>First to the stop</h3><p>Come to a complete stop. Let drivers who arrived before you go first.</p>${source("stopping")}${source("yielding")}</div>
+    <div class="card"><h3>Same time? Look right.</h3><p>When you and another driver arrive together, yield to the driver on your right. Check that the intersection is clear before going.</p>${source("yielding")}</div>
+    <div class="controls">${control("Start practice", "practice")}</div>`;
+}
+function renderPractice() {
+  const item = questions[questionIndex];
+  const selected = progress.answers[questionIndex];
+  const answered = Number.isInteger(selected);
+  const last = questionIndex === questions.length - 1;
+  panel.innerHTML = `
+    <p class="eyebrow">Practice · ${questionIndex + 1} of ${questions.length}</p>
+    <h2 tabindex="-1">${item.question}</h2>
+    ${item.options.map((option, index) => `<button type="button" class="option ${answered && index === item.answer ? "correct" : ""}" data-answer="${index}" aria-pressed="${selected === index}" ${answered ? "disabled" : ""}>${option}</button>`).join("")}
+    ${answered ? `<div class="feedback ${selected === item.answer ? "good" : ""}" tabindex="-1"><h3>${selected === item.answer ? "Correct" : "Here’s what to watch for"}</h3><p>${item.explanation}</p>${source(item.rule)}</div><div class="controls">${control(last ? "Start driving" : "Next question", last ? "drive" : "next-question")}</div>` : ""}`;
+}
+function renderScene() {
+  const scene = scenes[sceneIndex];
+  const result = sceneFeedback;
+  const arrived = result ? "Both cars are stopped at the start of the scene." : "Watch the two cars approach their stop lines.";
+  canvas.setAttribute("aria-label", `Four-way stop. Your car approaches from the bottom and the other car from the ${scene.side}. ${arrived}`);
+  panel.innerHTML = `
+    <p class="eyebrow">Drive · ${sceneIndex + 1} of ${scenes.length}</p>
+    <h2 tabindex="-1">${scene.title}</h2>
+    <p class="scenario">${scene.prompt}</p>
+    ${result ? `<div class="feedback ${result.correct ? "good" : ""}" tabindex="-1"><h3>${result.correct ? "You read it right" : "Try this one again"}</h3><p>${scene.explanation}</p>${source("yielding")}</div>
+      <div class="controls">${result.correct ? control(sceneIndex === scenes.length - 1 ? "View my permit" : "Next scene", sceneIndex === scenes.length - 1 ? "permit" : "next-scene") : ""}${control("Replay scene", "replay", result.correct ? "secondary" : "primary")}</div>`
+      : `<div class="controls">${control("Wait and yield", "wait", "secondary")}${control("Go first", "go", "secondary")}</div>`}`;
+  if (result) {
+    const moving = result.correct ? (scene.answer === "go" ? "you" : "other") : null;
+    if (moving) animate(scene.side, (time) => {
+      const distance = Math.max(0, time) * 250;
+      return moving === "you" ? { you: -distance, other: Math.max(0, time - 1) * -280 } :
+        { other: -distance, you: Math.max(0, time - 1) * -250 };
+    }, 1900);
+    else draw(scene.side);
+  } else {
+    animate(scene.side, time => {
+      const approach = car => {
+        const start = scene.order[0] === "both" || scene.order[0] === car ? 0 : 0.37;
+        return 55 * (1 - Math.max(0, Math.min(1, (time - start) / 0.63)));
+      };
+      return { you: approach("you"), other: approach("other") };
+    }, 1250);
+  }
+}
+function renderPermit() {
+  panel.innerHTML = `
+    <p class="eyebrow">Mission complete</p>
+    <h2 tabindex="-1">You earned it.</h2>
+    <div class="permit-card"><span>ROAD READY UTAH</span><strong>In-game Learner Permit</strong><p>Four-way stop · All three scenes mastered</p></div>
+    <p class="scenario">A game achievement for this practice mission.</p>
+    <div class="controls">${control("Drive the scenes again", "restart-drive", "secondary")}</div>`;
+}
+function goTo(next) {
+  if (!unlocked(next)) return;
+  step = next;
+  sceneFeedback = null;
+  if (next === 1) questionIndex = Math.min(practiceCount(), questions.length - 1);
+  if (next === 2) sceneIndex = Math.min(sceneCount(), scenes.length - 1);
+  render();
+  focusPanel("h2");
+}
+navigation.addEventListener("click", event => {
+  const target = event.target.closest("[data-step]");
+  if (target) goTo(Number(target.dataset.step));
+});
+panel.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.hasAttribute("data-answer")) {
+    if (Number.isInteger(progress.answers[questionIndex])) return;
+    progress.answers[questionIndex] = Number(button.dataset.answer);
+    save();
+    render();
+    focusPanel(".feedback");
+    return;
+  }
+  switch (button.dataset.action) {
+    case "practice":
+      progress.lesson = true;
+      save();
+      goTo(1);
+      return;
+    case "drive": goTo(2); return;
+    case "permit": goTo(3); return;
+    case "next-question": questionIndex += 1; break;
+    case "next-scene": sceneIndex += 1; sceneFeedback = null; break;
+    case "replay": sceneFeedback = null; break;
+    case "restart-drive": step = 2; sceneIndex = 0; sceneFeedback = null; break;
+    case "go":
+    case "wait": {
+      const correct = button.dataset.action === scenes[sceneIndex].answer;
+      sceneFeedback = { correct };
+      if (correct) {
+        progress.scenes[sceneIndex] = true;
+        save();
+      }
+      render();
+      focusPanel(".feedback");
+      return;
+    }
+    default: return;
+  }
+  render();
+  focusPanel("h2");
+});
+function animate(side, offsets, duration) {
+  if (reducedMotion.matches) {
+    draw(side, offsets(1));
+    return;
+  }
+  let start;
+  function tick(now) {
+    start ??= now;
+    const time = Math.min(1, (now - start) / duration);
+    draw(side, offsets(time));
+    if (time < 1) frame = requestAnimationFrame(tick);
+  }
+  tick(performance.now());
+}
+function box(x, y, width, height, color, radius = 0) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fill();
+}
+function tree(x, y, size) {
+  for (const [dx, dy, scale, color] of [[4, 5, 1, "#3d573e"], [0, 0, 1, "#36523b"], [-3, -4, .72, "#638159"]]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x + dx, y + dy, size * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function house(x, y, roof) {
+  box(x + 5, y + 7, 67, 45, "#394c39", 3);
+  box(x, y, 67, 45, roof, 3);
+  box(x, y, 67, 23, "#d8a982", 3);
+  box(x + 28, y + 32, 12, 13, "#a77a5c", 2);
+}
+function stop(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#b9463d";
+  ctx.strokeStyle = "#f4ebda";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let side = 0; side < 8; side += 1) {
+    const angle = (side + .5) * Math.PI / 4;
+    ctx.lineTo(15 * Math.cos(angle), 15 * Math.sin(angle));
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = "bold 8px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff";
+  ctx.fillText("STOP", 0, 0);
+  ctx.restore();
+}
+function car(x, y, direction, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(direction);
+  box(-14, -25, 33, 56, "#262b28", 9);
+  box(-15, -29, 30, 56, color, 9);
+  box(-11, -17, 22, 12, "#354744", 3);
+  box(-10, 9, 20, 9, "#465654", 3);
+  box(-10, -27, 6, 3, "#fff7d5", 1);
+  box(4, -27, 6, 3, "#fff7d5", 1);
+  box(-10, 22, 6, 3, "#9c4139", 1);
+  box(4, 22, 6, 3, "#9c4139", 1);
+  ctx.restore();
+}
+function draw(side, offset = {}) {
+  if (!ctx) return;
+  box(0, 0, 560, 440, "#596f50");
+  for (const [x, y] of [[16, 15], [355, 15], [16, 295], [355, 295]]) {
+    box(x, y, 189, 130, "#657e59", 12);
+  }
+  house(71, 41, "#a9785d");
+  house(407, 46, "#9b725e");
+  house(63, 343, "#a77c62");
+  house(426, 339, "#916b58");
+  for (const [x,y,s] of [[38,38,15],[160,58,22],[41,119,19],[111,112,12],[387,103,20],[510,37,15],[504,115,21],[41,324,15],[167,354,24],[163,398,16],[394,348,19],[511,315,14],[492,397,22]]) tree(x,y,s);
+  box(203, 0, 154, 440, "#aeb2a1");
+  box(0, 143, 560, 154, "#aeb2a1");
+  box(216, 0, 128, 440, "#39413e");
+  box(0, 156, 560, 128, "#39413e");
+  for (const x of [0, 48, 96, 144, 394, 442, 490, 538]) {
+    box(x, 216, 25, 2, "#e1bd77", 1);
+    box(x, 222, 25, 2, "#e1bd77", 1);
+  }
+  for (const y of [5, 54, 103, 321, 370, 419]) {
+    box(277, y, 2, 22, "#e1bd77", 1);
+    box(282, y, 2, 22, "#e1bd77", 1);
+  }
+  box(280, 290, 63, 4, "#eee9d6");
+  box(216, 146, 62, 4, "#eee9d6");
+  box(205, 221, 4, 63, "#eee9d6");
+  box(351, 156, 4, 63, "#eee9d6");
+  stop(366, 310);
+  stop(194, 127);
+  stop(185, 305);
+  stop(371, 133);
+  car(313, 325 + (offset.you ?? 0), 0, "#dcec91");
+  if (side === "right") car(389 + (offset.other ?? 0), 187, -Math.PI / 2, "#f4b987");
+  else car(172 - (offset.other ?? 0), 251, Math.PI / 2, "#f4b987");
+}
+render();
+</script>
+</body>
+</html>
