@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:dark;--bg:#151b18;--panel:#202923;--ink:#f4f1e3;--muted:#b7c5b8;--line:#3b4a40;--lime:#dcec91;--sand:#f4b987;--road:#333a38}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
 button,a{-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer}
 button:disabled{cursor:default}
@@ -19,7 +19,7 @@ a{color:var(--lime);text-underline-offset:.25em}
 header{border-bottom:1px solid var(--line)}
 .bar{min-height:72px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:-.03em;font-size:1.12rem}
-.brand-mark{display:grid;place-items:center;width:32px;height:32px;background:var(--lime);color:var(--bg);border-radius:9px;font-weight:950}
+.brand-mark{display:grid;place-items:center;flex:none;width:32px;height:32px;background:var(--lime);color:var(--bg);border-radius:9px;font-weight:950}
 .region{color:var(--muted);font-size:.875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 main{padding-top:40px!important;padding-bottom:34px!important}
 h1,h2,h3,p{margin-top:0}
@@ -27,11 +27,11 @@ h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1;letter-spacing:-.075em;margin-
 h2{font-size:clamp(1.55rem,3vw,2rem);line-height:1.15;letter-spacing:-.035em;margin-bottom:12px}
 h3{font-size:1rem;margin-bottom:4px}
 .intro{color:var(--muted);margin-bottom:24px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:22px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:22px}
 .steps button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:8px;font-size:.9rem;font-weight:750}
 .steps button[aria-current]{background:var(--lime);color:var(--bg);border-color:var(--lime)}
 .steps button:disabled{color:#a0ada1;background:transparent}
-.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
 .board,.panel{border:1px solid var(--line);border-radius:17px;background:var(--panel);overflow:hidden}
 .board canvas{width:100%;display:block;aspect-ratio: 560/440;background:#4f694e}
 .legend{display:flex;flex-wrap:wrap;gap:12px 20px;padding:12px 16px;color:var(--muted);font-size:.875rem}
@@ -59,7 +59,7 @@ h3{font-size:1rem;margin-bottom:4px}
 .permit-card{border:1px solid var(--lime);border-radius:14px;padding:20px;background:#303c28;margin-bottom:12px}
 .permit-card strong{display:block;font-size:1.65rem;line-height:1.13;margin:5px 0 12px}
 .permit-card p{margin:0;color:var(--muted)}
-.missions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.missions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
 .missions button{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;padding:8px 12px;min-height:50px;font-weight:750}
 .missions button[aria-current]{border-color:var(--lime)}
 .missions button span{display:block;color:var(--muted);font-size:.875rem;font-weight:550}
@@ -78,7 +78,9 @@ h3{font-size:1rem;margin-bottom:4px}
 .coverage-list li+li{margin-top:6px}
 .course-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chapter-picker{display:flex;flex:1 1 305px;align-items:center;gap:8px;color:var(--muted);font-size:.875rem}
-.course-tools select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;min-height:44px;padding:8px 12px}
+.course-tools select,#reference-search{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:1rem;min-height:44px;padding:8px 12px}
+.course-tools select{flex:1}
+#reference-search{width:100%;max-width:32rem;margin:4px 0 10px}
 .course-tools select:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
 .course-tools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime)}
 .badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0;padding:0;list-style:none}
@@ -117,10 +119,32 @@ h3{font-size:1rem;margin-bottom:4px}
 .mock-review p{margin:4px 0 0}
 .board[hidden],.legend[hidden]{display:none}
 .layout:has(.board[hidden]){grid-template-columns:minmax(0,680px)}
-@media(max-width:400px){.missions button{padding:6px;font-size:.875rem}}
 footer{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:.875rem}
 footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
-@media(max-width:720px){.shell{padding:0 14px}.bar{min-height:60px}main{padding-top:25px!important}.layout{grid-template-columns:1fr}.board canvas{max-height:300px;object-fit:contain}.intro{margin-bottom:16px}.steps{margin-bottom:13px}.layout{gap:12px}.steps button{font-size:.875rem;padding:6px}}
+@media(max-width:720px){
+  .shell{padding:0 14px}
+  .bar{min-height:60px}
+  main{padding-top:25px!important}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .layout[data-stage="practice"] .board,.layout[data-stage="awards"] .board{display:none}
+  .board canvas{max-height:260px;object-fit:contain}
+  .intro{margin-bottom:16px}
+  .steps{margin-bottom:13px}
+  .steps button{font-size:.875rem;padding:6px}
+  .source,.course-progress summary{min-height:44px;padding-block:8px}
+  .course-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chapter-picker{grid-column:1/-1}
+}
+@media(max-width:540px){
+  .missions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .missions button{padding:8px;font-size:.9rem}
+  .course-tools button{padding-inline:8px}
+  .source{display:block}
+}
+@media(max-width:320px){
+  .region{display:none}
+  .chapter-picker{display:grid;grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -335,10 +359,13 @@ const walkthroughOpen = document.getElementById("walkthrough-open");
 const courseFooter = document.querySelector("footer");
 const storageKey = "road-ready-utah-v1";
 const panel = document.getElementById("panel");
+const activityLayout = document.querySelector(".layout");
+const activityBoard = activityLayout.querySelector(".board");
 const navigation = document.getElementById("steps");
 const canvas = document.getElementById("intersection");
 const ctx = canvas.getContext("2d");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const narrowLayout = window.matchMedia("(max-width: 720px)");
 const records = Object.fromEntries(Object.entries(missions).map(([id, mission]) => {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(keyFor(id))); } catch {}
@@ -395,7 +422,10 @@ function control(label, action, type = "primary") {
   return `<button type="button" class="${type}" data-action="${action}">${label}</button>`;
 }
 function focusPanel(selector) {
-  panel.querySelector(selector)?.focus();
+  const target = panel.querySelector(selector);
+  const showDiagram = selector === "h2" && step === 2 && narrowLayout.matches && !activityBoard.hidden;
+  target?.focus({preventScroll:showDiagram});
+  if (showDiagram) activityBoard.scrollIntoView({block:"start", inline:"nearest"});
 }
 function renderNav() {
   navigation.innerHTML = labels.map((label, index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ""} ${unlocked(index) ? "" : "disabled"}>${index === 2 && mission.group === "Get ready for the real permit" ? "Apply" : label}</button>`).join("");
@@ -463,7 +493,8 @@ function render() {
   missionIntro.textContent = mission.intro;
   canvas.setAttribute("aria-label", mission.mapLabel);
   document.querySelector(".legend").hidden = !starterModules.includes(missionId);
-  document.querySelector(".board").hidden = mission.group === "Get ready for the real permit";
+  activityBoard.hidden = mission.group === "Get ready for the real permit";
+  activityLayout.dataset.stage = labels[step].toLowerCase();
   renderNav();
   cancelAnimationFrame(frame);
   if (step === 0) renderLearn();
@@ -659,6 +690,10 @@ function runAnimation(drawFrame, duration) {
 }
 function box(x, y, width, height, color, radius = 0) {
   ctx.fillStyle = color;
+  if (typeof ctx.roundRect !== "function") {
+    ctx.fillRect(x, y, width, height);
+    return;
+  }
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, radius);
   ctx.fill();
@@ -949,10 +984,10 @@ function renderReview() {
 }
 function renderReference() {
   const items = globalThis.handbookReference ?? [];
-  courseView.innerHTML = `<h2 tabindex="-1">Handbook reference</h2>
+  courseView.innerHTML = `<div class="exam-header"><h2 tabindex="-1">Handbook reference</h2>${control("Back to course", "exit-reference", "secondary")}</div>
     <p>Look up handbook sections and Utah Driver License Division resources.</p>
     <div class="controls"><label for="reference-search">Search topics</label></div>
-    <input id="reference-search" type="search" autocomplete="off">
+    <input id="reference-search" type="search" autocomplete="off" enterkeyhint="search">
     <div id="reference-results"></div>`;
   const input = courseView.querySelector("#reference-search");
   const results = courseView.querySelector("#reference-results");
@@ -995,6 +1030,11 @@ courseView.addEventListener("click", event => {
   if (action === "exit-badges") {
     setCourseView("");
     badgesOpen.focus();
+    return;
+  }
+  if (action === "exit-reference") {
+    setCourseView("");
+    referenceOpen.focus();
     return;
   }
   if (action === "exit-exam") {
