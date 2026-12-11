@@ -85,7 +85,8 @@ h3{font-size:1rem;margin-bottom:4px}
 .coverage-table tbody th{font-weight:600}
 .coverage-mark{display:inline-grid;place-items:center;width:22px;height:22px;line-height:1;font-size:1rem;color:var(--muted)}
 .coverage-mark.done{border-radius:50%;background:var(--lime);color:var(--bg);font-weight:800}
-.coverage-next{display:block;font-size:.75rem;font-weight:650;color:var(--sand);margin-top:2px}
+.coverage-next{display:block;min-height:36px;margin-top:4px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--lime);font-size:.8rem;font-weight:700}
+.coverage-next:hover{border-color:var(--lime)}
 .coverage-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;font-size:.75rem;color:var(--muted)}
 .coverage-legend span{display:inline-flex;align-items:center;gap:3px}
 .coverage-legend .coverage-mark{width:16px;height:16px;font-size:.75rem}
@@ -145,6 +146,7 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
   .steps{margin-bottom:13px}
   .steps button{font-size:.875rem;padding:6px}
   .source,.course-progress summary{min-height:44px;padding-block:8px}
+  .coverage-next{min-height:44px}
   .course-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .chapter-picker{grid-column:1/-1}
 }
@@ -490,6 +492,20 @@ function coverageMark(hasActivity, done) {
   const label = done ? "Done" : hasActivity ? "To do" : "No activity";
   return `<td><span class="coverage-mark${done ? " done" : ""}" aria-hidden="true">${symbol}</span><span class="sr-only">${label}</span></td>`;
 }
+function nextCoverageActivity(id) {
+  const item = missions[id];
+  const record = records[id];
+  if (!record.lesson) return {step:0, rule:item.lessons[0][2][0], label:"Open the lesson"};
+  const question = firstIncomplete(record.answers, item.questions.length, Number.isInteger);
+  if (question < item.questions.length) {
+    return {step:1, rule:item.questions[question].rule, label:`Open practice question ${question + 1}`};
+  }
+  const scenario = firstIncomplete(record.scenes, item.scenes.length, done => done === true);
+  if (scenario < item.scenes.length) {
+    return {step:2, rule:item.scenes[scenario].rule ?? "yielding", label:`Open scenario ${scenario + 1}`};
+  }
+  return null;
+}
 function renderHandbookCoverage() {
   const id = coverageModule.value;
   const item = missions[id];
@@ -497,10 +513,7 @@ function renderHandbookCoverage() {
   const lessonRules = item.lessons.flatMap(([, , references]) => references);
   const questionRules = item.questions.map(question => question.rule);
   const sceneRules = item.scenes.map(scene => scene.rule ?? "yielding");
-  const nextRule = record.lesson
-    ? questionRules[firstIncomplete(record.answers, questionRules.length, Number.isInteger)] ??
-      sceneRules[firstIncomplete(record.scenes, sceneRules.length, done => done === true)]
-    : lessonRules[0];
+  const next = nextCoverageActivity(id);
   const rules = new Set([...lessonRules, ...questionRules, ...sceneRules]);
   handbookCoverage.innerHTML = [...rules].map(rule => {
     const reference = handbook[rule];
@@ -508,7 +521,7 @@ function renderHandbookCoverage() {
     const practiced = questionRules.some((questionRule, index) => questionRule === rule && Number.isInteger(record.answers[index]));
     const applied = sceneRules.some((sceneRule, index) => sceneRule === rule && record.scenes[index]);
     return `<tr><th scope="row"><a href="${referenceUrl(reference)}" target="_blank" rel="noopener">${reference.label}</a>
-      ${nextRule === rule ? '<span class="coverage-next">Up next</span>' : ""}</th>
+      ${next?.rule === rule ? `<button type="button" class="coverage-next" data-coverage-next aria-label="Up next: ${next.label}">Up next</button>` : ""}</th>
       ${coverageMark(hasLesson, hasLesson && record.lesson)}
       ${coverageMark(questionRules.includes(rule), practiced)}
       ${coverageMark(sceneRules.includes(rule), applied)}</tr>`;
@@ -604,8 +617,12 @@ function renderPermit() {
     <div class="controls">${control("View badge collection", "view-badges")}${next ? `<button type="button" class="secondary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Replay scenarios", "restart-drive", "secondary")}</div>`;
   paintBadges(panel);
 }
-function selectMission(id) {
-  if (id === missionId || !Object.hasOwn(missions, id)) return;
+function selectMission(id, nextStep) {
+  if (!Object.hasOwn(missions, id)) return;
+  if (id === missionId) {
+    if (nextStep !== undefined) goTo(nextStep);
+    return;
+  }
   missionId = id;
   mission = missions[id];
   coverageModule.value = id;
@@ -615,8 +632,8 @@ function selectMission(id) {
   questionIndex = Math.min(practiceCount(), questions.length - 1);
   sceneIndex = Math.min(sceneCount(), scenes.length - 1);
   try { localStorage.setItem("road-ready-mission", id); } catch {}
-  goTo([3, 2, 1, 0].find(unlocked));
-  missionTitle.focus();
+  goTo(nextStep ?? [3, 2, 1, 0].find(unlocked));
+  if (nextStep === undefined) missionTitle.focus();
 }
 missionNavigation.addEventListener("click", event => {
   const button = event.target.closest("[data-mission]");
@@ -632,6 +649,15 @@ coverageDetails.addEventListener("toggle", () => {
   if (coverageDetails.open) renderHandbookCoverage();
 });
 coverageModule.addEventListener("change", renderHandbookCoverage);
+handbookCoverage.addEventListener("click", event => {
+  if (!event.target.closest("[data-coverage-next]")) return;
+  const id = coverageModule.value;
+  const next = nextCoverageActivity(id);
+  if (!next) return;
+  coverageDetails.open = false;
+  setCourseView("");
+  selectMission(id, next.step);
+});
 function goTo(next) {
   if (!unlocked(next)) return;
   step = next;
