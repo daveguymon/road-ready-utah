@@ -104,6 +104,13 @@ h3{font-size:1rem;margin-bottom:4px}
 .walkthrough-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .tour-target{outline:3px solid var(--lime);outline-offset:3px}
 .tour-target:focus-visible{outline-color:var(--sand)}
+@media(max-width:720px), (max-height:500px){
+  body.walkthrough-active{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding-bottom:0}
+  .walkthrough-active .course-shell{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px}
+  .walkthrough-active .walkthrough{position:static;z-index:auto;width:auto;max-height:45vh;max-height:min(45dvh,260px);margin:0 8px 8px;padding:10px 12px;box-shadow:none;overscroll-behavior:contain}
+  .walkthrough-controls{margin-top:8px}
+  .walkthrough-controls button{padding-inline:10px;font-size:.875rem}
+}
 .course-view[hidden],#routine[hidden],.course-progress[hidden],footer[hidden]{display:none}
 .mock-review{padding-left:22px}
 .mock-review li{margin-bottom:16px}
@@ -117,6 +124,7 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 </style>
 </head>
 <body>
+<div class="course-shell">
 <header><div class="shell bar"><div class="brand"><span class="brand-mark" aria-hidden="true">R</span>Road Ready Utah</div><span class="region">Permit practice</span></div></header>
 <main class="shell">
 <section class="course-progress" id="course-progress" aria-labelledby="progress-heading">
@@ -152,6 +160,7 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 </div>
 </main>
 <footer><div class="shell"><span>Independent study activity · Progress saved in this browser</span><a href="https://dld.utah.gov/practice-test/" target="_blank" rel="noopener">Utah’s official practice test</a></div></footer>
+</div>
 <aside class="walkthrough" id="walkthrough" aria-labelledby="walkthrough-title" hidden>
 <div aria-live="polite" aria-atomic="true">
 <p class="eyebrow" id="walkthrough-step"></p>
@@ -1263,6 +1272,7 @@ const walkthroughContent = document.getElementById("walkthrough-content");
 const walkthroughFocus = document.getElementById("walkthrough-focus");
 const walkthroughNext = document.getElementById("walkthrough-next");
 const walkthroughSkip = document.getElementById("walkthrough-skip");
+const dockedWalkthrough = window.matchMedia("(max-width: 720px), (max-height: 500px)");
 let walkthroughIndex = 0;
 let walkthroughTarget = null;
 
@@ -1283,7 +1293,11 @@ function highlightWalkthroughTarget(scroll = false) {
     walkthrough.classList.remove("at-top");
     return;
   }
-  if (scroll) target.scrollIntoView({block:"center"});
+  if (scroll) target.scrollIntoView({block:"center", inline:"nearest"});
+  if (dockedWalkthrough.matches) {
+    walkthrough.classList.remove("at-top");
+    return;
+  }
   const {bottom} = target.getBoundingClientRect();
   walkthrough.classList.toggle("at-top", bottom >= window.innerHeight - walkthrough.offsetHeight - 24);
 }
@@ -1334,6 +1348,9 @@ walkthroughOpen.addEventListener("click", openWalkthrough);
 walkthroughNext.addEventListener("click", advanceWalkthrough);
 walkthroughSkip.addEventListener("click", closeWalkthrough);
 walkthroughFocus.addEventListener("click", () => walkthroughTarget?.focus());
+dockedWalkthrough.addEventListener("change", () => {
+  if (!walkthrough.hidden) highlightWalkthroughTarget(true);
+});
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !walkthrough.hidden) closeWalkthrough();
 });
