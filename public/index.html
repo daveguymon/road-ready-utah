@@ -80,6 +80,15 @@ h3{font-size:1rem;margin-bottom:4px}
 .course-tools select{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:8px 12px}
 .course-tools select:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
 .course-tools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime)}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.badge-section h3{margin:22px 0 8px;font-size:1.08rem}
+.badge-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;text-align:center;padding:12px 8px;display:grid;justify-items:center;align-content:start;gap:4px}
+.badge-card.earned{border-color:var(--badge-color,var(--lime))}
+.badge-card strong{line-height:1.25}
+.badge-card small{color:var(--muted);font-size:.875rem}
+.badge-icon{width:76px;height:76px;display:block;margin:2px auto 4px}
+.badge-preview{float:right;width:76px;height:76px;margin:0 0 8px 14px}
+.badge-preview .badge-icon{margin:0}
 .coverage-mission{display:block;color:var(--muted)}
 .course-view{margin-bottom:18px}
 .exam-header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
@@ -112,6 +121,7 @@ footer .shell{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 
 <div class="course-tools">
 <select id="course-group" aria-label="Course chapter"></select>
 <button type="button" class="secondary" id="mock-open" aria-pressed="false">Mock exam</button>
+<button type="button" class="secondary" id="badges-open" aria-pressed="false">Badges</button>
 <button type="button" class="secondary" id="reference-open" aria-pressed="false">Handbook reference</button>
 </div>
 <section class="panel course-view" id="course-view" hidden aria-label="Course activity"></section>
@@ -286,6 +296,7 @@ const groupSelect = document.getElementById("course-group");
 const courseView = document.getElementById("course-view");
 const routine = document.getElementById("routine");
 const mockOpen = document.getElementById("mock-open");
+const badgesOpen = document.getElementById("badges-open");
 const referenceOpen = document.getElementById("reference-open");
 const courseFooter = document.querySelector("footer");
 const storageKey = "road-ready-utah-v1";
@@ -496,9 +507,10 @@ function renderPermit() {
   panel.innerHTML = `
     <p class="eyebrow">Awards</p>
     <h2 tabindex="-1">${mission.title} complete</h2>
-    <div class="permit-card"><span>ROAD READY UTAH</span><strong>${award}</strong><p>${fullCourse ? "Full handbook course complete · " : ""}${completed.length} of ${Object.keys(missions).length} modules mastered</p></div>
+    <div class="permit-card"><span class="badge-preview">${badgeIcon(badgeTheme[mission.group], true, missionId)}</span><span>BADGE EARNED</span><strong>${mission.title}</strong><p>${award} · ${completed.length} of ${Object.keys(missions).length} modules mastered${fullCourse ? " · Full course complete" : ""}</p></div>
     <p class="scenario">Game achievements for this Utah permit practice course.</p>
-    <div class="controls">${next ? `<button type="button" class="primary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Drive the scenes again", "restart-drive", "secondary")}</div>`;
+    <div class="controls">${control("View badge collection", "view-badges")}${next ? `<button type="button" class="secondary" data-next-mission="${next}">Continue to ${missions[next].title}</button>` : ""}${control("Replay scenarios", "restart-drive", "secondary")}</div>`;
+  paintBadges(panel);
 }
 function selectMission(id) {
   if (id === missionId || !Object.hasOwn(missions, id)) return;
@@ -555,6 +567,10 @@ panel.addEventListener("click", event => {
     return;
   }
   const action = button.dataset.action;
+  if (action === "view-badges") {
+    setCourseView("badges");
+    return;
+  }
   if (action === "go" || action === "wait" || action?.startsWith("scene-")) {
     const choice = action.startsWith("scene-") ? Number(action.slice(6)) : action;
     resolveScene(choice);
@@ -836,6 +852,7 @@ function renderExam() {
   courseProgress.hidden = Boolean(inExam);
   courseFooter.hidden = Boolean(inExam);
   referenceOpen.hidden = Boolean(inExam);
+  badgesOpen.hidden = Boolean(inExam);
   if (Object.keys(examBank).length < examSize) {
     courseView.innerHTML = '<h2 tabindex="-1">Mock exam</h2><p>The course needs 50 review questions before a mock exam can start.</p>';
     return;
@@ -909,20 +926,29 @@ function setCourseView(next) {
   courseProgress.hidden = false;
   courseFooter.hidden = false;
   referenceOpen.hidden = false;
+  badgesOpen.hidden = false;
   courseView.hidden = !next;
   routine.hidden = Boolean(next);
   mockOpen.setAttribute("aria-pressed", String(next === "mock" || next === "review"));
   mockOpen.textContent = !next && exam && exam.answers.length < examSize ? "Resume mock exam" : "Mock exam";
   referenceOpen.setAttribute("aria-pressed", String(next === "reference"));
+  badgesOpen.setAttribute("aria-pressed", String(next === "badges"));
   if (next === "mock") renderExam();
   if (next === "reference") renderReference();
   if (next === "review") renderReview();
+  if (next === "badges") renderBadges();
   if (next) focusCourse();
 }
 mockOpen.addEventListener("click", () => setCourseView(["mock", "review"].includes(currentCourseView) ? "" : "mock"));
 referenceOpen.addEventListener("click", () => setCourseView(currentCourseView === "reference" ? "" : "reference"));
+badgesOpen.addEventListener("click", () => setCourseView(currentCourseView === "badges" ? "" : "badges"));
 courseView.addEventListener("click", event => {
   const action = event.target.closest("button")?.dataset.action;
+  if (action === "exit-badges") {
+    setCourseView("");
+    badgesOpen.focus();
+    return;
+  }
   if (action === "exit-exam") {
     storeExam();
     setCourseView("");
@@ -1020,6 +1046,131 @@ function drawCourseScene(visual, solved = false) {
     ctx.lineTo(318, 389);
     ctx.lineTo(327, 380);
     ctx.stroke();
+  }
+}
+
+const badgeTheme = {
+  "Read the road": {color:"#dcec91", icon:"sign", award:"Road Reader"},
+  "Control the car": {color:"#93d7c8", icon:"wheel", award:"Car Control"},
+  "Share the road": {color:"#f2b78b", icon:"people", award:"Road Partner"},
+  "Handle hazards": {color:"#a8c7f2", icon:"mountains", award:"Hazard Scout"},
+  "Know your responsibilities": {color:"#d2b5ec", icon:"shield", award:"Safe Driver"},
+  "Get ready for the real permit": {color:"#f2d489", icon:"passport", award:"Permit Ready"}
+};
+const milestoneBadges = [
+  {title:"In-game Learner Permit", icon:"key", color:"#dcec91", requirement:"Complete Four-way stop", earned:() => missionComplete("four-way")},
+  {title:"In-game Driver License", icon:"passport", color:"#93d7c8", requirement:"Complete all three starter modules", earned:() => starterModules.every(missionComplete)},
+  {title:"Full Course Champion", icon:"star", color:"#f2d489", requirement:"Complete every module", earned:() => Object.keys(missions).every(missionComplete)}
+];
+function badgeIcon(theme, earned, id = "") {
+  return `<canvas class="badge-icon" width="152" height="152" aria-hidden="true" data-icon="${theme.icon}" data-color="${theme.color}" data-earned="${earned}" data-badge-id="${id}"></canvas>`;
+}
+function badgeCard(badge, earned) {
+  return `<li class="badge-card ${earned ? "earned" : ""}" style="--badge-color:${badge.color}">
+    ${badgeIcon(badge, earned, badge.id)}
+    <strong>${badge.title}</strong>
+    <small>${earned ? "Earned" : badge.requirement}</small>
+  </li>`;
+}
+function renderBadges() {
+  const entries = Object.entries(missions);
+  const chapters = groups.map(group => ({
+    ...badgeTheme[group],
+    title: badgeTheme[group].award,
+    modules: entries.filter(([, mission]) => mission.group === group),
+  })).filter(chapter => chapter.modules.length);
+  const mastery = chapters.map(chapter => {
+    const completed = chapter.modules.filter(([id]) => missionComplete(id)).length;
+    return {...chapter, completed, requirement:`${completed} of ${chapter.modules.length} modules complete`};
+  });
+  const earned = milestoneBadges.filter(badge => badge.earned()).length +
+    mastery.filter(badge => badge.completed === badge.modules.length).length +
+    entries.filter(([id]) => missionComplete(id)).length;
+  courseView.innerHTML = `<div class="exam-header"><h2 tabindex="-1">Badge collection</h2>${control("Back to course", "exit-badges", "secondary")}</div>
+    <p>${earned} of ${milestoneBadges.length + chapters.length + entries.length} badges earned</p>
+    <section class="badge-section"><h3>Milestones</h3><ul class="badge-grid">${milestoneBadges.map(badge => badgeCard(badge, badge.earned())).join("")}</ul></section>
+    <section class="badge-section"><h3>Chapter mastery</h3><ul class="badge-grid">${mastery.map(badge => badgeCard(badge, badge.completed === badge.modules.length)).join("")}</ul></section>
+    ${chapters.map(chapter => `<section class="badge-section"><h3>${chapter.modules[0][1].group}</h3>
+      <ul class="badge-grid">${chapter.modules.map(([id, mission]) => badgeCard({...chapter, id, title: mission.title, requirement:"Complete this module"}, missionComplete(id))).join("")}</ul>
+    </section>`).join("")}`;
+  paintBadges(courseView);
+}
+function paintBadges(container) {
+  for (const canvas of container.querySelectorAll(".badge-icon")) {
+    const context = canvas.getContext("2d");
+    if (!context) continue;
+    const {icon, color, earned, badgeId} = canvas.dataset;
+    context.scale(2, 2);
+    const accent = earned === "true" ? color : "#a0aea2";
+    context.fillStyle = earned === "true" ? "#26382e" : "#202923";
+    context.strokeStyle = accent;
+    context.lineWidth = 2;
+    const vertices = [[38,3],[68,18],[68,53],[38,73],[8,53],[8,18]];
+    context.beginPath();
+    vertices.forEach(([x,y], index) => index ? context.lineTo(x,y) : context.moveTo(x,y));
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.arc(38,37,24,0,2 * Math.PI);
+    context.lineWidth = 1;
+    context.stroke();
+    context.lineWidth = 2;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    const line = (...points) => {
+      context.beginPath();
+      points.forEach(([x,y], index) => index ? context.lineTo(x,y) : context.moveTo(x,y));
+      context.stroke();
+    };
+    const ring = (x,y,radius) => {
+      context.beginPath();
+      context.arc(x,y,radius,0,2 * Math.PI);
+      context.stroke();
+    };
+    if (icon === "sign") {
+      line([38,22],[49,33],[38,44],[27,33],[38,22]);
+      line([38,44],[38,52]);
+      line([34,34],[38,30],[42,34]);
+    } else if (icon === "wheel") {
+      ring(38,36,13);
+      ring(38,36,3);
+      line([26,33],[35,35]);
+      line([41,35],[50,33]);
+      line([38,39],[38,48]);
+    } else if (icon === "people") {
+      ring(34,29,3);
+      ring(45,30,3);
+      line([27,46],[28,38],[35,35],[41,38],[42,46]);
+      line([42,37],[47,36],[51,40],[51,46]);
+    } else if (icon === "mountains") {
+      line([23,47],[35,25],[44,40],[48,32],[54,47],[23,47]);
+      line([32,31],[35,34],[38,31]);
+    } else if (icon === "shield") {
+      line([38,23],[49,28],[48,43],[38,50],[28,43],[27,28],[38,23]);
+      line([33,36],[37,40],[43,33]);
+    } else if (icon === "passport") {
+      context.strokeRect(25,27,26,19);
+      ring(32,34,3);
+      line([29,40],[35,40]);
+      line([40,34],[47,34]);
+      line([40,39],[47,39]);
+    } else if (icon === "key") {
+      ring(34,33,6);
+      line([39,38],[48,47],[50,45]);
+      line([44,44],[46,42]);
+    } else {
+      line([38,23],[42,32],[52,33],[45,40],[47,50],[38,45],[29,50],[31,40],[24,33],[34,32],[38,23]);
+    }
+    if (badgeId) {
+      const pattern = [...badgeId].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+      context.fillStyle = accent;
+      for (let index = 0; index < 3; index += 1) {
+        context.beginPath();
+        context.arc(31 + index * 7,63,1 + ((pattern >> index) & 1),0,2 * Math.PI);
+        context.fill();
+      }
+    }
   }
 }
 
