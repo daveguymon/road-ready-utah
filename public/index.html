@@ -82,6 +82,8 @@ h3{font-size:1rem;margin-bottom:4px}
 .course-tools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime)}
 .coverage-mission{display:block;color:var(--muted)}
 .course-view{margin-bottom:18px}
+.exam-header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+.exam-header .eyebrow{margin:0}
 .course-view[hidden],#routine[hidden],.course-progress[hidden],footer[hidden]{display:none}
 .mock-review{padding-left:22px}
 .mock-review li{margin-bottom:16px}
@@ -847,7 +849,7 @@ function renderExam() {
   const index = exam.answers.length;
   if (index < examSize) {
     const item = examBank[exam.keys[index]];
-    courseView.innerHTML = `<p class="eyebrow">Mock exam · ${index + 1} of ${examSize}</p>
+    courseView.innerHTML = `<div class="exam-header"><p class="eyebrow">Mock exam · ${index + 1} of ${examSize}</p>${control("Save and exit", "exit-exam", "secondary")}</div>
       <h2 tabindex="-1">${item.question}</h2>
       ${item.options.map((option, choice) => control(option, "exam-answer-" + choice, "option")).join("")}`;
     return;
@@ -910,6 +912,7 @@ function setCourseView(next) {
   courseView.hidden = !next;
   routine.hidden = Boolean(next);
   mockOpen.setAttribute("aria-pressed", String(next === "mock" || next === "review"));
+  mockOpen.textContent = !next && exam && exam.answers.length < examSize ? "Resume mock exam" : "Mock exam";
   referenceOpen.setAttribute("aria-pressed", String(next === "reference"));
   if (next === "mock") renderExam();
   if (next === "reference") renderReference();
@@ -920,6 +923,12 @@ mockOpen.addEventListener("click", () => setCourseView(["mock", "review"].includ
 referenceOpen.addEventListener("click", () => setCourseView(currentCourseView === "reference" ? "" : "reference"));
 courseView.addEventListener("click", event => {
   const action = event.target.closest("button")?.dataset.action;
+  if (action === "exit-exam") {
+    storeExam();
+    setCourseView("");
+    mockOpen.focus();
+    return;
+  }
   if (action === "start-review") {
     const items = createExam().keys.slice(0, 10).map(key => examBank[key]);
     review = {items, index: 0, answer: null, score: 0};
@@ -1015,6 +1024,7 @@ function drawCourseScene(visual, solved = false) {
 }
 
 render();
+setCourseView("");
 </script>
 </body>
 </html>
