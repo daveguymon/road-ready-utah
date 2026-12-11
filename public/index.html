@@ -812,11 +812,13 @@ function drawNewScene(scene, time = 0) {
 }
 
 const examSize = 50;
+const examPassingScore = 40;
 const examKey = "road-ready-utah-mock-v1";
 const examBank = Object.fromEntries(Object.entries(missions).flatMap(([id, item]) =>
   item.questions.map((question, index) => [id + "/" + index, {...question, moduleTitle: item.title}])
 ));
 let exam = null;
+let examPassed = false;
 let review = null;
 try {
   const prior = JSON.parse(localStorage.getItem(examKey));
@@ -825,8 +827,13 @@ try {
     Array.isArray(prior.answers) && prior.answers.length <= examSize &&
     prior.answers.every((answer, index) => Number.isInteger(answer) && examBank[prior.keys[index]].options[answer] !== undefined)) {
     exam = prior;
+    examPassed = prior.passed === true || passedMockExam(prior);
   }
 } catch {}
+function passedMockExam(attempt) {
+  return attempt.answers.length === examSize &&
+    attempt.answers.filter((answer, index) => answer === examBank[attempt.keys[index]].answer).length >= examPassingScore;
+}
 function shuffle(items) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
@@ -844,7 +851,8 @@ function createExam() {
   return {keys: shuffle([...first, ...rest].slice(0, examSize)), answers: []};
 }
 function storeExam() {
-  try { localStorage.setItem(examKey, JSON.stringify(exam)); } catch {}
+  examPassed ||= passedMockExam(exam);
+  try { localStorage.setItem(examKey, JSON.stringify({...exam, passed: examPassed})); } catch {}
 }
 function focusCourse() {
   courseView.querySelector("h2")?.focus();
@@ -861,7 +869,7 @@ function renderExam() {
   }
   if (!exam) {
     courseView.innerHTML = `<h2 tabindex="-1">Utah permit mock exam</h2>
-      <p>Try 50 original questions covering the course. Close your handbook for this round. You’ll see your score and handbook links after the last question.</p>
+      <p>Try ${examSize} original questions covering the course. Get at least ${examPassingScore} right to pass. Close your handbook for this round. You’ll see your score and handbook links after the last question.</p>
       <div class="controls">${control("Start mock exam", "start-exam")}${control("10-question mixed review", "start-review", "secondary")}</div>`;
     return;
   }
@@ -875,9 +883,11 @@ function renderExam() {
   }
   const results = exam.keys.map((key, number) => ({item: examBank[key], answer: exam.answers[number]}));
   const missed = results.filter(({item, answer}) => item.answer !== answer);
+  const correct = examSize - missed.length;
   const topics = [...new Set(missed.map(({item}) => item.moduleTitle))];
   courseView.innerHTML = `<p class="eyebrow">Mock exam complete</p>
-    <h2 tabindex="-1">${examSize - missed.length} of ${examSize} correct</h2>
+    <h2 tabindex="-1">${correct} of ${examSize} correct</h2>
+    <p>${correct >= examPassingScore ? "You passed the mock exam." : `You need ${examPassingScore} correct answers to pass.`}</p>
     ${missed.length ? `<p>Revisit ${topics.join(", ")}.</p>
       <ol class="mock-review">${missed.map(({item, answer}) => `<li><strong>${item.question}</strong>
         <p>Your answer · ${item.options[answer]}</p><p>Correct answer · ${item.options[item.answer]}</p>
@@ -1062,7 +1072,7 @@ const badgeTheme = {
 const milestoneBadges = [
   {title:"In-game Learner Permit", icon:"key", color:"#dcec91", requirement:"Complete Four-way stop", earned:() => missionComplete("four-way")},
   {title:"In-game Driver License", icon:"passport", color:"#93d7c8", requirement:`Complete all ${Object.keys(missions).length} modules`, earned:courseComplete},
-  {title:"Full Course Champion", icon:"star", color:"#f2d489", requirement:"Complete every module", earned:courseComplete}
+  {title:"Full Course Champion", icon:"star", color:"#f2d489", requirement:`Complete all ${Object.keys(missions).length} modules and score ${examPassingScore}/${examSize} or higher on the mock exam`, earned:() => courseComplete() && examPassed}
 ];
 function badgeIcon(theme, earned, id = "") {
   return `<canvas class="badge-icon" width="152" height="152" aria-hidden="true" data-icon="${theme.icon}" data-color="${theme.color}" data-earned="${earned}" data-badge-id="${id}"></canvas>`;
